@@ -1,0 +1,102 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, onSnapshot, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyAOjBkkfFgweMCtVklI-MkLP64S7dxPY6g',
+  authDomain: 'ku-pult.firebaseapp.com',
+  projectId: 'ku-pult',
+  storageBucket: 'ku-pult.firebasestorage.app',
+  messagingSenderId: '466483824376',
+  appId: '1:466483824376:web:afee43e9170c1723d49d0d'
+});
+const auth = getAuth(app);
+let db;
+try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch (_) { db = initializeFirestore(app, {}); }
+
+const OWNERS = ['dubaikumedia@gmail.com', 'robert.khannanov99@gmail.com', 'robhomerider@gmail.com'];
+const gate = document.getElementById('gate'), gmsg = document.getElementById('gmsg');
+const strip = o => { const r = { ...o }; if (r._doc) delete r._doc; else delete r.id; return r; };
+
+window.FB = {
+  isOwner: false, email: '', access: [],
+  set: (p, d) => setDoc(doc(db, p), strip(d)),
+  update: (p, d) => updateDoc(doc(db, p), d),
+  del: p => deleteDoc(doc(db, p)),
+  add: (c, d) => addDoc(collection(db, c), d),
+  get: async p => { const s = await getDoc(doc(db, p)); return s.exists() ? s.data() : null; },
+  signOut: () => signOut(auth).then(() => location.reload()),
+  async exportAll() {
+    const out = {};
+    for (const c of ['clients', 'tasks', 'notes', 'scripts', 'reels', 'config']) {
+      const s = await getDocs(collection(db, c)); out[c] = s.docs.map(d => ({ id: d.id, ...d.data(), _doc: d.id }));
+    }
+    const blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'ku-pult-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  },
+  async importAll(data, log) {
+    const ops = [];
+    for (const [k, v] of Object.entries(data.blobs || {})) {
+      const n = Math.ceil(v.length / 700000);
+      for (let i = 0; i < n; i++) ops.push(['blobs/' + k + '_' + i, { name: k, i, n, s: v.slice(i * 700000, (i + 1) * 700000) }]);
+    }
+    for (const [id, url] of Object.entries(data.covers || {})) ops.push(['covers/' + id, { data: url }]);
+    for (const c of ['clients', 'tasks', 'notes', 'scripts', 'reels'])
+      for (const d of (data[c] || [])) ops.push([c + '/' + (d._doc || d.id || doc(collection(db, c)).id), d]);
+    let done = 0, batch = writeBatch(db), size = 0, cnt = 0;
+    for (const [p, d] of ops) {
+      const sz = JSON.stringify(d).length;
+      if (cnt >= 400 || size + sz > 8e6) { await batch.commit(); batch = writeBatch(db); size = 0; cnt = 0; log && log('Записано ' + done + ' из ' + ops.length); }
+      batch.set(doc(db, p), strip(d)); size += sz; cnt++; done++;
+    }
+    await batch.commit();
+    return done;
+  }
+};
+
+async function loadBlobs() {
+  const s = await getDocs(collection(db, 'blobs'));
+  const parts = {};
+  s.docs.forEach(d => { const x = d.data(); (parts[x.name] = parts[x.name] || [])[x.i] = x.s; });
+  const get = k => parts[k] ? JSON.parse(parts[k].join('')) : null;
+  return { RAW: get('RAW'), BLOG: get('BLOG'), KO: get('KO') };
+}
+
+function watch(c, cb) { onSnapshot(collection(db, c), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), _doc: d.id }))), e => console.warn(c, e.code)); }
+
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.append(s); }); }
+
+async function start(user) {
+  const email = (user.email || '').toLowerCase();
+  FB.email = email; FB.isOwner = OWNERS.includes(email);
+  let acc = null; try { acc = await FB.get('config/access'); } catch (_) {}
+  FB.access = (acc && acc.emails) || [];
+  if (!FB.isOwner && !FB.access.includes(email)) {
+    gmsg.textContent = 'У ' + email + ' нет доступа. Попроси Роберта добавить твою почту в настройках пульта.';
+    document.getElementById('gbtn').textContent = 'Войти другим аккаунтом'; return;
+  }
+  gmsg.textContent = 'Загружаю данные…';
+  const b = await loadBlobs();
+  if (!b.RAW || !b.KO) {
+    if (FB.isOwner) { gmsg.innerHTML = 'База пустая. Загрузи файл импорта: <label class="btn" style="cursor:pointer">Выбрать файл<input id="gimp" type="file" accept=".json" hidden></label>';
+      document.getElementById('gimp').onchange = async e => { const f = e.target.files[0]; gmsg.textContent = 'Импортирую…';
+        try { await FB.importAll(JSON.parse(await f.text()), m => gmsg.textContent = m); location.reload(); } catch (err) { gmsg.textContent = 'Ошибка: ' + err.message; } };
+    } else gmsg.textContent = 'Данные ещё не загружены. Напиши Роберту.';
+    return;
+  }
+  window.RAW = b.RAW; window.BLOG = b.BLOG; window.KO = b.KO;
+  try { const ap = await FB.get('config/app'); window.__people = ap && ap.people; } catch (_) {}
+  await loadScript('pult.js?v=' + (window.__v || '1'));
+  gate.hidden = true;
+  if (window.__people) window.__crm.people(window.__people);
+  watch('clients', window.__crm.clients); watch('tasks', window.__crm.tasks);
+  watch('notes', window.__crm.notes); watch('scripts', window.__crm.scripts); watch('reels', window.__crm.reels);
+}
+
+document.getElementById('gbtn').onclick = async () => {
+  try { if (auth.currentUser) await signOut(auth); await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { gmsg.textContent = 'Не получилось войти: ' + (e.code || e.message); }
+};
+onAuthStateChanged(auth, u => { if (u) start(u).catch(e => { gmsg.textContent = 'Ошибка: ' + (e.code || e.message); }); else gmsg.textContent = 'Войди через Google-аккаунт, которому открыт доступ'; });
