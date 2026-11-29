@@ -1,0 +1,109 @@
+/* KU Пульт — паспорт проекта и путь проекта */
+(function(){
+const PF=[
+ ['goal','Цель проекта','Чего хотим добиться и к какому сроку'],
+ ['kpi','Цифры','Какие показатели считаем успехом: охваты, подписчики, заявки, продажи'],
+ ['audience','Аудитория','Кто смотрит: кто это, чего хочет, что болит, чего боится, как говорит'],
+ ['positioning','Позиционирование','Кто герой, чем отличается, с чем его сравнивают, почему выбирают его'],
+ ['voice','Голос и тон','Как говорим: слова, манера, обращение, чего не делаем в подаче'],
+ ['products','Продукты и воронка','Что продаём и куда ведём зрителя: бот, сайт, консультация, магазин'],
+ ['formats','Форматы и площадки','Вертикаль и горизонталь, Instagram и YouTube, длина, частота выхода'],
+ ['taboo','Табу','Темы и слова, которые нельзя трогать'],
+ ['competitors','Ориентиры и конкуренты','На кого равняемся, с кем сравнивают'],
+ ['notes','Прочее','Всё важное, что не легло в разделы выше']];
+const PROMPT=`Разложи материалы по паспорту проекта {CLIENT}. Бери только то, что есть в тексте, ничего не выдумывай. Чего нет — оставь пустую строку. Цитаты героя и клиентов сохраняй дословно.
+Ответ дай одним JSON без пояснений, строго с такими ключами:
+{"goal":"","kpi":"","audience":"","positioning":"","voice":"","products":"","formats":"","taboo":"","competitors":"","notes":"","rubrics":[{"name":"","share":0,"about":""}]}
+goal — цель проекта и срок; kpi — цифры успеха; audience — кто зритель, его желания, боли, страхи и слова; positioning — кто герой, чем отличается, против чего; voice — голос и тон; products — что продаём и куда ведём; formats — форматы, площадки, частота; taboo — запретные темы; competitors — ориентиры и конкуренты; notes — прочее важное; rubrics — рубрики контента, share — доля в процентах, about — о чём рубрика.
+
+МАТЕРИАЛЫ:
+`;
+const PATH=[['strategy','Стратегия','passport'],['rubrics','Рубрики','passport'],['idea','Идеи','scripts'],['ready','Сценарий готов','scripts'],['shot','Снято','scripts'],['edited','Смонтировано','scripts'],['stock','Склад','queue'],['posted','Выложено','queue'],['stats','Статистика','cockpit']];
+let DOCS=[],EDITING=false;
+const P=()=>((CL[CUR]||{}).passport)||{};
+const owner=()=>isOwner();
+
+TT2.passport='Паспорт проекта';
+if(window.FB&&FB.watch)FB.watch('docs',l=>{DOCS=l;if(VIEW==='passport'&&!EDITING)renderPassport()});
+
+function stageCounts(){const p=P(),sc=SCRIPTS.filter(s=>s.client===CUR),has=CUR==='ko'&&typeof LIVE!=='undefined'&&LIVE;
+  const filled=PF.filter(([k])=>(p[k]||'').trim()).length;
+  return {strategy:filled+'/'+PF.length,rubrics:(p.rubrics||[]).length,idea:sc.filter(s=>s.status==='idea').length,ready:sc.filter(s=>s.status==='ready').length,shot:sc.filter(s=>s.status==='shot').length,edited:sc.filter(s=>s.status==='edited').length,
+    stock:has?LIVE.filter(r=>r.status==='plan').length:'—',posted:(has?LIVE.filter(r=>r.status==='posted').length:0)+sc.filter(s=>s.status==='posted').length,stats:(typeof PROJ!=='undefined'&&PROJ[CUR])?'на 14.10':'—'}}
+function pathHTML(){const c=stageCounts();
+  return `<div class="ppath glass" role="list">${PATH.map(([k,t,v],i)=>`<button type="button" class="pstep" role="listitem"${(v==='queue'||v==='cockpit')&&!(typeof PROJ!=='undefined'&&PROJ[CUR])?' disabled':' data-go="'+v+'"'}><span class="pn">${esc(String(c[k]))}</span><span class="pt">${t}</span></button>${i<PATH.length-1?'<span class="parr" aria-hidden="true"></span>':''}`).join('')}</div>`}
+
+function fieldHTML([k,t,hint]){const v=(P()[k]||'').trim();
+  return `<div class="pfield panel glass${owner()?' ed':''}" data-pf="${k}"><div class="pfh"><b>${t}</b>${owner()?'<span class="pedit">Изменить</span>':''}</div>
+   <div class="pfv">${v?esc(v):`<span class="pe">${esc(hint)}</span>`}</div></div>`}
+function rubricsHTML(){const r=P().rubrics||[],sum=r.reduce((a,x)=>a+(+x.share||0),0);
+  return `<div class="panel glass prub"><div class="ph"><h2>Рубрики</h2>${owner()?'<button class="btn ghost" type="button" id="pr_add">Добавить рубрику</button>':''}</div>
+   ${r.length?`<div class="prlist">${r.map((x,i)=>`<div class="prrow" data-ri="${i}"><div class="prsh"><i style="width:${Math.min(100,+x.share||0)}%"></i></div><div class="prt"><b>${esc(x.name||'Без названия')}</b><span>${+x.share||0}%</span></div><small>${esc(x.about||'')}</small></div>`).join('')}</div>
+   <p class="m" style="margin-top:8px">${sum===100?'Доли в сумме 100%':'Доли в сумме '+sum+'% — должно быть 100%'}</p>`:'<p class="m">Рубрик пока нет. Добавь вручную или загрузи стратегию — пульт разложит сам.</p>'}</div>`}
+
+window.renderPassport=function(){const el=document.getElementById('ppwrap');if(!el)return;const docs=DOCS.filter(d=>d.client===CUR&&d.kind==='passport').sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));const p=P();
+  el.innerHTML=`${pathHTML()}
+  ${owner()?`<div class="panel glass pload"><div class="ph"><div><h2>Загрузить материалы</h2><div class="sub">Стратегия, презентация, бриф, распаковка — PDF, Word, текст. Пульт разложит всё по разделам паспорта</div></div>
+     <label class="btn" style="cursor:pointer">Загрузить файл<input id="pp_f" type="file" accept=".pdf,.docx,.txt,.md,.rtf,.html,.htm,.srt,.vtt,text/*" hidden></label></div>
+     <textarea id="pp_x" rows="4" class="wide" placeholder="Или вставь текст сюда"></textarea>
+     <div class="addrow"><button class="btn ghost" type="button" id="pp_cp">Скопировать промпт для Claude</button><span class="m">Пока мозг не подключён: промпт → в чат с Claude → ответ ниже → «Разложить». После подключения мозга это будет одна кнопка</span></div>
+     <textarea id="pp_ans" rows="3" class="wide" placeholder="Вставь ответ Claude"></textarea><button class="btn" type="button" id="pp_go">Разложить по паспорту</button>
+     ${docs.length?`<div class="lbl" style="padding:0;margin:12px 0 6px">Загруженные материалы</div><div class="links">${docs.map(d=>`<span class="lnk">${esc(d.name||'текст')} · ${esc(ruDate(d.date))}</span>`).join('')}</div>`:''}</div>`:''}
+  <div class="pgrid">${PF.slice(0,4).map(fieldHTML).join('')}</div>
+  ${rubricsHTML()}
+  <div class="pgrid">${PF.slice(4).map(fieldHTML).join('')}</div>
+  <p class="m" style="margin:4px 2px">${p.updatedAt?'Паспорт обновлён '+esc(ruDate(p.updatedAt.slice(0,10))):'Паспорт ещё не заполнен'}</p>`;
+  const g=x=>document.getElementById(x);
+  if(g('pp_f'))g('pp_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{cToast('Читаю файл…');const t=await readAnyFile(f);g('pp_x').value=t;g('pp_x').dataset.name=f.name;
+      await FB.add('docs',{client:CUR,kind:'passport',name:f.name,text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});cToast('Файл сохранён в материалы проекта')}catch(err){cToast(err.message||'Не получилось прочитать')}e.target.value=''};
+  if(g('pp_cp'))g('pp_cp').onclick=async()=>{let t=g('pp_x').value.trim();if(!t){const d=docs[0];t=d?d.text:''}if(!t){cToast('Сначала загрузи файл или вставь текст');return}
+    if(g('pp_x').value.trim()&&!g('pp_x').dataset.name)await FB.add('docs',{client:CUR,kind:'passport',name:'текст от '+ruDate(todayISO()),text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});
+    try{await navigator.clipboard.writeText(PROMPT.replace('{CLIENT}',clientName())+t);cToast('Промпт скопирован')}catch(_){cToast('Не скопировалось')}};
+  if(g('pp_go'))g('pp_go').onclick=()=>{const r=parseJSON(g('pp_ans').value);if(!r){cToast('Не нашёл JSON в ответе');return}preview(r)};
+  if(g('pr_add'))g('pr_add').onclick=()=>editRubric(-1);
+  el.querySelectorAll('.prrow').forEach(x=>{if(owner())x.onclick=()=>editRubric(+x.dataset.ri)});
+  el.querySelectorAll('.pfield.ed').forEach(x=>x.onclick=e=>{if(e.target.closest('textarea,button'))return;editField(x.dataset.pf)});};
+
+function parseJSON(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1))}catch(_){return null}}
+async function save(upd){upd['passport.updatedAt']=new Date().toISOString();await FB.update('clients/'+CUR,upd)}
+
+function editField(k){const box=document.querySelector(`[data-pf="${k}"]`);if(!box||box.querySelector('textarea'))return;EDITING=true;const v=P()[k]||'';
+  box.querySelector('.pfv').innerHTML=`<textarea class="wide" rows="${Math.min(14,Math.max(4,v.split('\n').length+1))}">${esc(v)}</textarea><div class="addrow"><button class="btn" type="button" data-a="s">Сохранить</button><button class="btn ghost" type="button" data-a="c">Отмена</button></div>`;
+  const ta=box.querySelector('textarea');ta.focus();
+  box.querySelector('[data-a="s"]').onclick=async()=>{await save({['passport.'+k]:ta.value.trim()});EDITING=false;cToast('Сохранено');renderPassport()};
+  box.querySelector('[data-a="c"]').onclick=()=>{EDITING=false;renderPassport()};}
+
+function editRubric(i){const r=(P().rubrics||[]).slice(),x=i>=0?r[i]:{name:'',share:0,about:''};const d=document.getElementById('drawer');
+  d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><h3 id="dTitle">${i>=0?'Рубрика':'Новая рубрика'}</h3></div><button class="close" type="button" id="dClose">×</button></div>
+   <div class="ctl"><label>Название<input id="r_n" value="${esc(x.name||'')}"></label><label>Доля в контенте, %<input id="r_s" type="number" min="0" max="100" value="${+x.share||0}"></label><label>О чём рубрика<textarea id="r_a" rows="5">${esc(x.about||'')}</textarea></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="r_save">Сохранить</button>${i>=0?'<button class="btn ghost" type="button" id="r_del">Удалить</button>':''}</div></div>`;
+  d.hidden=false;const g=y=>document.getElementById(y);g('dClose').onclick=closeCard;
+  g('r_save').onclick=async()=>{const n={name:g('r_n').value.trim()||'Без названия',share:Math.max(0,Math.min(100,+g('r_s').value||0)),about:g('r_a').value.trim()};if(i>=0)r[i]=n;else r.push(n);await save({'passport.rubrics':r});closeCard();cToast('Сохранено')};
+  if(g('r_del'))g('r_del').onclick=async()=>{if(g('r_del').dataset.sure){r.splice(i,1);await save({'passport.rubrics':r});closeCard()}else{g('r_del').dataset.sure=1;g('r_del').textContent='Точно удалить?'}};}
+
+function preview(r){const p=P(),d=document.getElementById('drawer');
+  const rows=PF.filter(([k])=>(r[k]||'').trim()).map(([k,t])=>{const cur=(p[k]||'').trim();return `<label class="pvrow"><input type="checkbox" data-k="${k}" ${cur?'':'checked'}><div><b>${t}</b>${cur?'<small>Сейчас заполнено — отметь, чтобы заменить</small>':''}<div class="pvnew">${esc(r[k])}</div></div></label>`}).join('');
+  const rub=Array.isArray(r.rubrics)?r.rubrics.filter(x=>x&&x.name):[];
+  d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><h3 id="dTitle">Что нашёл в материалах</h3><div class="sub">Отметь, что взять в паспорт</div></div><button class="close" type="button" id="dClose">×</button></div>
+   <div class="ctl">${rows||'<p class="m">Текстовых разделов не нашлось</p>'}
+   ${rub.length?`<label class="pvrow"><input type="checkbox" data-k="rubrics" ${(p.rubrics||[]).length?'':'checked'}><div><b>Рубрики</b>${(p.rubrics||[]).length?'<small>Рубрики уже есть — отметь, чтобы заменить</small>':''}<div class="pvnew">${rub.map(x=>esc(x.name)+(x.share?' — '+(+x.share)+'%':'')).join('<br>')}</div></div></label>`:''}
+   <button class="btn" type="button" id="pv_ok">Применить</button></div>`;
+  d.hidden=false;document.getElementById('dClose').onclick=closeCard;
+  document.getElementById('pv_ok').onclick=async()=>{const upd={};d.querySelectorAll('input[data-k]:checked').forEach(c=>{const k=c.dataset.k;upd['passport.'+k]=k==='rubrics'?rub.map(x=>({name:String(x.name),share:+x.share||0,about:String(x.about||'')})):String(r[k]).trim()});
+    if(!Object.keys(upd).length){cToast('Ничего не отмечено');return}await save(upd);closeCard();cToast('Паспорт обновлён')};}
+
+// связь: сценарий знает свою рубрику
+const os=window.openScript;window.openScript=function(id){os(id);const s=SCRIPTS.find(x=>x.id===id),r=P().rubrics||[];const f=document.getElementById('s_f');if(!s||!f)return;
+  f.closest('label').insertAdjacentHTML('beforebegin',`<label>Рубрика<select id="s_rub"><option value="">Без рубрики</option>${r.map(x=>`<option ${s.rubric===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}${s.rubric&&!r.some(x=>x.name===s.rubric)?`<option selected>${esc(s.rubric)}</option>`:''}</select></label>`);
+  document.getElementById('s_rub').onchange=async e=>{await FB.update('scripts/'+id,{rubric:e.target.value});cToast('Рубрика сохранена')}};
+const sc0=window.scriptCard;window.scriptCard=function(s){const h=sc0(s);return s.rubric?h.replace('</small>',' · '+esc(s.rubric)+'</small>'):h};
+
+// обзор: короткий паспорт сверху
+const ro=window.renderOverview;window.renderOverview=function(){ro();const el=document.getElementById('ovwrap');if(!el)return;const p=P(),r=p.rubrics||[];
+  el.querySelector('.kpis').insertAdjacentHTML('afterend',`${pathHTML()}<div class="panel glass povw clk" data-go="passport"><div class="ph"><h2>Паспорт проекта</h2><span class="btn ghost">Открыть</span></div>
+   ${p.goal||p.positioning?`<div class="pogrid">${p.goal?`<div><span class="lbl" style="padding:0">Цель</span><p>${esc(p.goal)}</p></div>`:''}${p.positioning?`<div><span class="lbl" style="padding:0">Позиционирование</span><p>${esc(p.positioning)}</p></div>`:''}</div>`:'<p class="m">Паспорт пустой. Загрузи стратегию или распаковку — пульт разложит по разделам</p>'}
+   ${r.length?`<div class="links" style="margin-top:10px">${r.map(x=>`<span class="lnk">${esc(x.name)}${x.share?' · '+(+x.share)+'%':''}</span>`).join('')}</div>`:''}</div>`)};
+
+const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='passport'&&!EDITING)renderPassport()};
+if(VIEW==='passport')renderPassport();
+})();

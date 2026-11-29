@@ -410,7 +410,7 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
 .gate h1{margin:0;font-size:24px}.gate p{margin:0;color:var(--ink-2)}
 @media (max-width:900px){.sck{grid-template-columns:minmax(0,1fr)!important}.nav{gap:4px}.nav button{padding:7px 10px;font-size:13px}}
 </style>
-<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="theme.css?v=5">
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="app">
   <aside class="side glass">
@@ -426,6 +426,7 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
       <div class="lbl">Разделы</div>
       <nav class="nav" id="nav">
         <button type="button" data-v="overview" class="on">Обзор</button>
+        <button type="button" data-v="passport">Паспорт проекта</button>
         <button type="button" data-v="tasks">Задачи</button>
         <button type="button" data-v="notes">Встречи и заметки</button>
         <button type="button" data-v="scripts">Сценарии</button>
@@ -449,6 +450,7 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
     </div>
 
     <section class="view" id="v-overview"><div id="ovwrap"></div></section>
+    <section class="view" id="v-passport" hidden><div id="ppwrap"></div></section>
     <section class="view" id="v-tasks" hidden><div id="tkwrap"></div></section>
     <section class="view" id="v-notes" hidden><div id="ntwrap"></div></section>
     <section class="view" id="v-scripts" hidden><div id="scwrap"></div></section>
@@ -477,5 +479,5 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden></div>
 
 <div class="gate" id="gate"><div class="card glass"><span class="rec"></span><h1>KU Пульт</h1><p id="gmsg">Загрузка…</p><button class="btn" type="button" id="gbtn">Войти через Google</button></div></div>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body></html>
