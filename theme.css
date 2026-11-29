@@ -145,3 +145,6 @@ input,textarea,select{background:var(--field)!important;color:var(--ink)!importa
 .pogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pogrid p{margin:4px 0 0;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .povw.clk{cursor:pointer}
 @media (max-width:820px){.pgrid,.pogrid{grid-template-columns:minmax(0,1fr)}.pstep{min-width:84px}}
+.brainbox{display:flex;flex-direction:column;gap:6px;margin:8px 0 12px;padding:12px;border-radius:14px;background:var(--accent-soft)}
+.brainbox select{max-width:260px}
+.bst{font-size:12px}

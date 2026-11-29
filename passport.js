@@ -20,6 +20,7 @@ goal — цель проекта и срок; kpi — цифры успеха; a
 `;
 const PATH=[['strategy','Стратегия','passport'],['rubrics','Рубрики','passport'],['idea','Идеи','scripts'],['ready','Сценарий готов','scripts'],['shot','Снято','scripts'],['edited','Смонтировано','scripts'],['stock','Склад','queue'],['posted','Выложено','queue'],['stats','Статистика','cockpit']];
 let DOCS=[],EDITING=false;
+window.PASSPORT_PROMPT=PROMPT;window.passportDocs=()=>DOCS.filter(d=>d.client===CUR&&d.kind==='passport').sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
 const P=()=>((CL[CUR]||{}).passport)||{};
 const owner=()=>isOwner();
 
@@ -81,6 +82,7 @@ function editRubric(i){const r=(P().rubrics||[]).slice(),x=i>=0?r[i]:{name:'',sh
   g('r_save').onclick=async()=>{const n={name:g('r_n').value.trim()||'Без названия',share:Math.max(0,Math.min(100,+g('r_s').value||0)),about:g('r_a').value.trim()};if(i>=0)r[i]=n;else r.push(n);await save({'passport.rubrics':r});closeCard();cToast('Сохранено')};
   if(g('r_del'))g('r_del').onclick=async()=>{if(g('r_del').dataset.sure){r.splice(i,1);await save({'passport.rubrics':r});closeCard()}else{g('r_del').dataset.sure=1;g('r_del').textContent='Точно удалить?'}};}
 
+window.passportPreview=r=>preview(r);window.parsePassportJSON=t=>parseJSON(t);
 function preview(r){const p=P(),d=document.getElementById('drawer');
   const rows=PF.filter(([k])=>(r[k]||'').trim()).map(([k,t])=>{const cur=(p[k]||'').trim();return `<label class="pvrow"><input type="checkbox" data-k="${k}" ${cur?'':'checked'}><div><b>${t}</b>${cur?'<small>Сейчас заполнено — отметь, чтобы заменить</small>':''}<div class="pvnew">${esc(r[k])}</div></div></label>`}).join('');
   const rub=Array.isArray(r.rubrics)?r.rubrics.filter(x=>x&&x.name):[];
