@@ -15,7 +15,7 @@ const I={
 const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(I[k]||'')+'</svg>';
 const NAMES={overview:'Обзор',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',gloss:'Словарь',settings:'Настройки'};
 const SHORT={overview:'Обзор',tasks:'Задачи',notes:'Заметки',scripts:'Сценарии',queue:'Выкладка',more:'Ещё'};
-const hasStats=()=>!!(window.PROJ&&PROJ[CUR]);
+const hasStats=()=>typeof PROJ!=='undefined'&&!!PROJ[CUR];
 
 // иконки в боковом меню
 document.querySelectorAll('#nav [data-v]').forEach(b=>{b.innerHTML=svg(b.dataset.v)+'<span>'+esc(NAMES[b.dataset.v]||b.textContent)+'</span>'});
