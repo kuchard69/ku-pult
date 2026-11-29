@@ -39,16 +39,16 @@ window.FB = {
   async importAll(data, log) {
     const ops = [];
     for (const [k, v] of Object.entries(data.blobs || {})) {
-      const n = Math.ceil(v.length / 700000);
-      for (let i = 0; i < n; i++) ops.push(['blobs/' + k + '_' + i, { name: k, i, n, s: v.slice(i * 700000, (i + 1) * 700000) }]);
+      const C = 250000, n = Math.ceil(v.length / C);
+      for (let i = 0; i < n; i++) ops.push(['blobs/' + k + '_' + i, { name: k, i, n, s: v.slice(i * C, (i + 1) * C) }]);
     }
     for (const [id, url] of Object.entries(data.covers || {})) ops.push(['covers/' + id, { data: url }]);
     for (const c of ['clients', 'tasks', 'notes', 'scripts', 'reels'])
       for (const d of (data[c] || [])) ops.push([c + '/' + (d._doc || d.id || doc(collection(db, c)).id), d]);
     let done = 0, batch = writeBatch(db), size = 0, cnt = 0;
     for (const [p, d] of ops) {
-      const sz = JSON.stringify(d).length;
-      if (cnt >= 400 || size + sz > 8e6) { await batch.commit(); batch = writeBatch(db); size = 0; cnt = 0; log && log('Записано ' + done + ' из ' + ops.length); }
+      const sz = new TextEncoder().encode(JSON.stringify(d)).length;
+      if (cnt >= 400 || size + sz > 4e6) { await batch.commit(); batch = writeBatch(db); size = 0; cnt = 0; log && log('Записано ' + done + ' из ' + ops.length); }
       batch.set(doc(db, p), strip(d)); size += sz; cnt++; done++;
     }
     await batch.commit();
