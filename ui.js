@@ -1,0 +1,55 @@
+/* KU Пульт — оболочка: иконки разделов, клиенты списком как в Telegram, нижняя панель на телефоне */
+(function(){
+const I={
+ overview:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',
+ tasks:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+ notes:'<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>',
+ scripts:'<rect x="4" y="6" width="16" height="13" rx="2"/><path d="m4 10 16 0M8 6l2 4M13 6l2 4"/>',
+ cockpit:'<path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/>',
+ formats:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+ queue:'<path d="M12 4v11"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 15v4h14v-4"/>',
+ gloss:'<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v15H6.5A1.5 1.5 0 0 0 5 20.5z"/><path d="M5 20.5V5.5"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+ more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'
+};
+const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(I[k]||'')+'</svg>';
+const NAMES={overview:'Обзор',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',gloss:'Словарь',settings:'Настройки'};
+const SHORT={overview:'Обзор',tasks:'Задачи',notes:'Заметки',scripts:'Сценарии',queue:'Выкладка',more:'Ещё'};
+const hasStats=()=>!!(window.PROJ&&PROJ[CUR]);
+
+// иконки в боковом меню
+document.querySelectorAll('#nav [data-v]').forEach(b=>{b.innerHTML=svg(b.dataset.v)+'<span>'+esc(NAMES[b.dataset.v]||b.textContent)+'</span>'});
+
+// клиенты — как чаты: аватар, имя, ближайшая задача, счётчик
+function nextTask(id){const t=TASKS.filter(x=>x.client===id&&!x.done).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1)[0];return t?t.title:''}
+function clientRows(){const ids=Object.keys(CL).sort((a,b)=>(CL[a].order||99)-(CL[b].order||99));
+  return ids.map(id=>{const c=CL[id],open=TASKS.filter(t=>t.client===id&&!t.done).length,sub=nextTask(id)||c.handle||'';
+    return `<button class="proj${id===CUR?' on':''}" type="button" data-p="${esc(id)}"><span class="av">${esc(c.initials||c.name.slice(0,2))}</span><span class="pn"><b>${esc(c.name)}</b><small>${esc(sub)}</small></span>${open?`<span class="bd">${open}</span>`:''}</button>`}).join('')}
+window.renderSidebar=function(){const el=document.querySelector('.projects');
+  el.innerHTML=clientRows()+(isOwner()?'<button class="proj" type="button" id="addClient"><span class="av">+</span><span class="pn"><b>Новый клиент</b></span></button>':'');
+  const a=document.getElementById('addClient');if(a)a.onclick=()=>editClient(null);syncUI()};
+
+// телефон: верхняя строка, нижняя панель, шторка
+const main=document.querySelector('main');
+main.insertAdjacentHTML('afterbegin','<header class="mtop"><button class="mcl" type="button" id="mcl"><span class="av" id="mav"></span><span class="mn"><b id="mname"></b><small id="msub">Сменить клиента</small></span><svg class="chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></header>');
+document.body.insertAdjacentHTML('beforeend','<nav class="tabbar" id="tabbar"></nav><div class="shade" id="shade"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>');
+const sheet=document.getElementById('sheet'),shade=document.getElementById('shade');
+function openSheet(html){sheet.innerHTML='<div class="grab"></div>'+html;sheet.classList.add('on');shade.classList.add('on')}
+function closeSheet(){sheet.classList.remove('on');shade.classList.remove('on')}
+shade.onclick=closeSheet;
+document.getElementById('mcl').onclick=()=>openSheet('<h3>Клиенты</h3>'+clientRows()+(isOwner()?'<button class="sv" type="button" data-new="1">'+svg('more')+'Новый клиент</button>':''));
+function tabs(){return ['overview','tasks','notes',hasStats()?'queue':'scripts','more']}
+function renderTabs(){document.getElementById('tabbar').innerHTML=tabs().map(v=>`<button type="button" data-tv="${v}" class="${v===VIEW||(v==='more'&&!tabs().includes(VIEW))?'on':''}">${svg(v)}<span>${SHORT[v]}</span></button>`).join('')}
+document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-tv]');if(!b)return;const v=b.dataset.tv;
+  if(v==='more'){const rest=['scripts','cockpit','formats','queue','gloss','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
+    openSheet('<h3>Разделы</h3>'+rest.map(x=>`<button class="sv${x===VIEW?' on':''}" type="button" data-sv="${x}">${svg(x)}${NAMES[x]}</button>`).join(''));return}
+  goView(v);scrollTo(0,0)};
+sheet.onclick=e=>{const p=e.target.closest('[data-p]'),s=e.target.closest('[data-sv]'),n=e.target.closest('[data-new]');
+  if(p){setProject(p.dataset.p);closeSheet();scrollTo(0,0)}else if(s){goView(s.dataset.sv);closeSheet();scrollTo(0,0)}else if(n){closeSheet();editClient(null)}};
+function syncUI(){const c=CL[CUR]||{};document.getElementById('mav').textContent=c.initials||(c.name||'').slice(0,2);
+  document.getElementById('mname').textContent=c.name||'';renderTabs()}
+window.syncUI=syncUI;
+const g0=window.goView;window.goView=function(v){g0(v);syncUI()};
+const s0=window.setProject;window.setProject=function(id){s0(id);syncUI()};
+renderSidebar();
+})();
