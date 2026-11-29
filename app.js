@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, onSnapshot, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, onSnapshot, getDocs, writeBatch, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyAOjBkkfFgweMCtVklI-MkLP64S7dxPY6g',
@@ -25,6 +25,7 @@ window.FB = {
   update: (p, d) => updateDoc(doc(db, p), d),
   del: p => deleteDoc(doc(db, p)),
   add: (c, d) => addDoc(collection(db, c), d),
+  claim: (p, field) => runTransaction(db, async t => { const r = doc(db, p); const s = await t.get(r); if (!s.exists() || s.data()[field]) return false; t.update(r, { [field]: true }); return true; }),
   get: async p => { const s = await getDoc(doc(db, p)); return s.exists() ? s.data() : null; },
   signOut: () => signOut(auth).then(() => location.reload()),
   async exportAll() {
@@ -88,7 +89,7 @@ async function start(user) {
   }
   window.RAW = b.RAW; window.BLOG = b.BLOG; window.KO = b.KO;
   try { const ap = await FB.get('config/app'); window.__people = ap && ap.people; } catch (_) {}
-  await loadScript('pult.js?v=' + (window.__v || '4')); FB.watch = watch; await loadScript('ui.js?v=6'); await loadScript('passport.js?v=2'); await loadScript('brain.js?v=1'); await loadScript('library.js?v=2');
+  await loadScript('pult.js?v=' + (window.__v || '4')); FB.watch = watch; await loadScript('ui.js?v=6'); await loadScript('passport.js?v=2'); await loadScript('brain.js?v=2'); await loadScript('library.js?v=2');
   gate.hidden = true;
   if (window.__people) window.__crm.people(window.__people);
   watch('clients', window.__crm.clients); watch('tasks', window.__crm.tasks);

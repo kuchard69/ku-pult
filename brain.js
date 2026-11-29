@@ -28,7 +28,7 @@ window.askBrain=async function(job,onDone){if(!isOwner()){cToast('Мозг за�
   await FB.set('jobs/'+id,{...job,client:job.client||CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});
   if(onDone)waiters[id]=onDone;if(!online())cToast('Мак не в сети — задача выполнится, когда он включится');return id};
 
-FB.watch('jobs',l=>{JOBS=l;for(const j of l){if(j.status==='done'&&!j.applied&&(j.type==='note'||j.type==='audio')&&j.note&&isOwner()&&!applying.has(j.id)){applying.add(j.id);delete waiters[j.id];FB.update('jobs/'+j.id,{applied:true}).then(()=>applyNote(j.note,j.result||''));continue}const w=waiters[j.id];if(w&&(j.status==='done'||j.status==='error')){delete waiters[j.id];
+FB.watch('jobs',l=>{JOBS=l;for(const j of l){if(j.status==='done'&&!j.applied&&(j.type==='note'||j.type==='audio')&&j.note&&isOwner()&&!applying.has(j.id)){applying.add(j.id);delete waiters[j.id];FB.claim('jobs/'+j.id,'applied').then(ok=>{if(ok)applyNote(j.note,j.result||'')}).catch(()=>{});continue}const w=waiters[j.id];if(w&&(j.status==='done'||j.status==='error')){delete waiters[j.id];
     if(j.status==='done')w(j.result||'',j);else cToast('Claude: '+(j.error||'ошибка'))}}
   document.querySelectorAll('[data-job]').forEach(el=>{const j=JOBS.find(x=>x.id===el.dataset.job);if(j)el.innerHTML=jobLine(j)});
   if(VIEW==='settings')renderBrainPanel()});
