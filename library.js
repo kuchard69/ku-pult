@@ -16,8 +16,8 @@ window.renderLibrary=function(){const el=document.getElementById('libwrap');if(!
   const keys=Object.keys(groups).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)});
   const upd=LIB.map(d=>d.syncedAt||'').sort().pop();
   el.innerHTML=`<div class="panel glass"><div class="ph"><div><h2>Чем руководствуется мозг</h2><div class="sub">${LIB.length} файлов правил, промптов и фильтров. Источник — папка КЛОД на Маке и правила по Косте. Правишь файл там — через 5 минут мозг работает по-новому</div></div><span class="m">${upd?'обновлено '+esc(new Date(upd).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</span></div></div>
-  ${keys.map(k=>`<div class="libgrp"><div class="lbl" style="padding:0 2px">${esc(FOLD[k]||k)}</div><div class="libgrid">${groups[k].sort((a,b)=>a.path.localeCompare(b.path)).map(d=>{const src=sources(d.text);
-    return `<button type="button" class="libcard glass" data-lib="${esc(d.id)}"><b>${esc(cleanName(d.name))}</b><small>${esc(blurb(d.text))}</small>${src.length?`<span class="libsrc">${src.map(esc).join(' · ')}</span>`:''}</button>`}).join('')}</div></div>`).join('')}`;
+  ${keys.map(k=>`<div class="libgrp"><div class="lbl" style="padding:0 2px">${esc(FOLD[k]||k)}</div><div class="libgrid">${groups[k].sort((a,b)=>a.path.localeCompare(b.path)).map(d=>{
+    return `<button type="button" class="libcard glass" data-lib="${esc(d.id)}"><b>${esc(cleanName(d.name))}</b><small>${esc(blurb(d.text))}</small></button>`}).join('')}</div></div>`).join('')}`;
   el.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>openLib(b.dataset.lib))};
 
 function md(t){const lines=esc(t).split('\n');let out='',inList=false,inTable=false;
