@@ -77,10 +77,10 @@ async function start(user) {
     gmsg.textContent = 'У ' + email + ' нет доступа. Попроси Роберта добавить твою почту в настройках пульта.';
     document.getElementById('gbtn').textContent = 'Войти другим аккаунтом'; return;
   }
-  gmsg.textContent = 'Загружаю данные…';
+  document.getElementById('gbtn').hidden = true; gmsg.textContent = 'Загружаю данные…';
   const b = await loadBlobs();
   if (!b.RAW || !b.KO) {
-    if (FB.isOwner) { gmsg.innerHTML = 'База пустая. Загрузи файл импорта: <label class="btn" style="cursor:pointer">Выбрать файл<input id="gimp" type="file" accept=".json" hidden></label>';
+    if (FB.isOwner) { document.getElementById('gbtn').hidden = true; gmsg.innerHTML = 'Ты вошёл как ' + email + '<br>База пока пустая: загрузи файл импорта<br><br><label class="btn" style="cursor:pointer">Выбрать файл импорта<input id="gimp" type="file" accept=".json" hidden></label>';
       document.getElementById('gimp').onchange = async e => { const f = e.target.files[0]; gmsg.textContent = 'Импортирую…';
         try { await FB.importAll(JSON.parse(await f.text()), m => gmsg.textContent = m); location.reload(); } catch (err) { gmsg.textContent = 'Ошибка: ' + err.message; } };
     } else gmsg.textContent = 'Данные ещё не загружены. Напиши Роберту.';
