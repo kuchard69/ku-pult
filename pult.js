@@ -426,12 +426,38 @@ function openTask(id){const t=TASKS.find(x=>x.id===id);if(!t)return;const d=docu
     if(ci){cl[+ci.dataset.ci].done=!cl[+ci.dataset.ci].done;await FB.update('tasks/'+id,{checklist:cl})}if(cd){cl.splice(+cd.dataset.cd,1);await FB.update('tasks/'+id,{checklist:cl})}};}
 
 /* --- встречи и заметки --- */
-const FILTER_PROMPT=`Разбери транскрибацию рабочей встречи по проекту {CLIENT}. Сохраняй смысл, ничего не выдумывай, цифры и факты бери только из текста.
-Ответ дай строго в таком виде, без лишнего текста:
+const FILTER_PROMPT=`Обработай транскрибацию по моему фильтру обработки транскрибаций. Проект: {CLIENT}. Тип записи: {KIND}. Название: {TITLE}. Дата: {DATE}. Люди в команде: {PEOPLE}.
+Если чего-то из контекста не хватает, определи из текста и пометь как допущение.
+
+ПОДГОТОВКА: размечай спикеров (неясное — [спикер?]), ошибки распознавания исправляй по смыслу, неуверенные слова — [неразборчиво], в цитатах слова человека не меняй.
+
+ПРАВИЛА:
+1. Цитаты только дословно (Voice of Customer).
+2. Каждый вывод из четырёх частей: цитата дословно → что с этим делать и как применить → на чём основано (книга, автор, фреймворк) → как это работает сегодня для сайта/SEO, YouTube, Instagram/Reels, форм, возражений.
+3. Помечай [факт], [мнение], [гипотеза]. Гипотезы не доказывают спрос (The Mom Test).
+4. Ничего не выдумывай. Нет в записи — пиши «в записи не прозвучало».
+5. Слабые места, противоречия и пустые обещания называй прямо, в том числе мои.
+6. Пустую линзу отмечай одной строкой «не применимо к этой записи».
+Глубина по типу: брифинг — линзы 1–5, задачи, применение в КП; презентация КП — возражения, реакция клиента, мои сильные и слабые места; монолог для контента — голос клиента, StoryBrand, Made to Stick, нарезка; рабочий созвон — резюме, решения, задачи, идеи; подкаст/интервью — смыслы, цитаты для Reels, рубрики.
+
+ОТЧЁТ В ТАКОМ ПОРЯДКЕ:
+1. Микро-резюме (3–4 строки): проект, клиент, тип записи, задача встречи, дата.
+2. Главное в одном абзаце (пирамида Минто).
+3. Анализ по линзам, только те, что дали результат: 1 JTBD (Кристенсен, Моеста), 2 Value Proposition Canvas (Остервальдер), 3 Карта эмпатии (Грей), 4 Голос клиента (Вибе), 5 Уровень осведомлённости (Шварц), 6 Позиционирование (Данфорд), 7 Фильтр правды (Фицпатрик), 8 Глубина проблемы SPIN (Рэкхем), 9 Возражения и страхи, 10 StoryBrand (Миллер), 11 Липкие идеи SUCCESs (Хит), 12 Рубрики и нарезка (Вайнерчук). Для брифингов и КП — мои сильные и слабые стороны в разговоре и названные конкуренты.
+4. Банк цитат: 10–20 дословных фраз и куда применить (заголовок, рилс, КП, сайт).
+5. Решения — только явные договорённости.
+6. Задачи: кто — что (следующее физическое действие, GTD) — срок — статус. Ответственный не прозвучал — «не назначен».
+7. Идеи «когда-нибудь / может быть»: идея, кто предложил, к чему относится.
+8. Открытые вопросы: что не выяснили и у кого уточнить.
+9. Применение по каналам: КП, сайт и SEO, YouTube, Instagram/Reels (тексты через мой промпт заголовков, подпись не раскрывает суть ролика), формы, возражения — только то, для чего есть материал.
+Перед выдачей проверь по чек-листу: резюме понятно без записи, цитаты сверены, у рекомендаций есть источник, факты/мнения/гипотезы помечены, нет выдуманного, у задач есть ответственный и действие, идеи отделены от задач.
+
+В САМОМ КОНЦЕ добавь блок для пульта строго в таком виде, без оформления:
+ДЛЯ ПУЛЬТА
 ВЫВОДЫ:
-- главная мысль или решение
+- главный вывод
 ЗАДАЧИ:
-- Имя: что сделать (Имя из списка: {PEOPLE})
+- Имя: что сделать (Имя из списка людей или «не назначен»)
 ИДЕИ ДЛЯ КОНТЕНТА:
 - тема ролика или формат
 ВОПРОСЫ НА СЛЕДУЮЩУЮ ВСТРЕЧУ:
@@ -442,9 +468,9 @@ const FILTER_PROMPT=`Разбери транскрибацию рабочей в
 function noteCard(n){const tc=TASKS.filter(t=>t.source===n.id).length;return `<div class="nrow" data-n="${esc(n.id)}"><b>${esc(n.title||'Без названия')}</b><small>${esc(ruDate(n.date))} · ${esc(n.kind||'')}${n.summary?' · есть выводы':' · без выводов'}${tc?' · задач '+tc:''}</small></div>`}
 function renderNotes(){const el=document.getElementById('ntwrap');const nt=NOTES.filter(n=>n.client===CUR).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   el.innerHTML=`<div class="panel glass"><form id="ntadd" class="ctl" style="margin:0"><div class="addrow"><select id="nt_k"><option>Встреча</option><option>Созвон с клиентом</option><option>Заметка</option></select><input id="nt_d" type="date" value="${todayISO()}"><input id="nt_t" placeholder="Название" required></div>
-   <textarea id="nt_x" rows="5" placeholder="Вставь транскрибацию или текст заметки"></textarea><div class="addrow"><label class="btn ghost" style="cursor:pointer">Загрузить файл .txt<input id="nt_f" type="file" accept=".txt,.md,.srt,.vtt,text/plain" hidden></label><button class="btn" type="submit">Сохранить</button></div></form></div>
+   <textarea id="nt_x" rows="5" placeholder="Вставь транскрибацию или текст заметки"></textarea><div class="addrow"><label class="btn ghost" style="cursor:pointer">Загрузить файл<input id="nt_f" type="file" accept=".txt,.md,.srt,.vtt,.pdf,.docx,.rtf,.html,.htm,.csv,.json,text/*,audio/*,video/*" hidden></label><button class="btn" type="submit">Сохранить</button></div></form></div>
    <div class="panel glass">${nt.map(noteCard).join('')||'<p class="m">Пока пусто</p>'}</div>`;
-  document.getElementById('nt_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;document.getElementById('nt_x').value=await f.text();const t=document.getElementById('nt_t');if(!t.value)t.value=f.name.replace(/\.[^.]+$/,'')};
+  document.getElementById('nt_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;let tx='';try{cToast('Читаю файл…');tx=await readAnyFile(f)}catch(err){cToast(err.message||'Не получилось прочитать файл');e.target.value='';return}document.getElementById('nt_x').value=tx;const t=document.getElementById('nt_t');if(!t.value)t.value=f.name.replace(/\.[^.]+$/,'')};
   document.getElementById('ntadd').onsubmit=async e=>{e.preventDefault();const g=x=>document.getElementById(x);
     await FB.add('notes',{client:CUR,kind:g('nt_k').value,date:g('nt_d').value,title:g('nt_t').value.trim(),text:g('nt_x').value.slice(0,700000),summary:'',createdAt:new Date().toISOString()});cToast('Сохранено')};}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-n]');if(r)openNote(r.dataset.n)});
@@ -459,20 +485,20 @@ function openNote(id){const n=NOTES.find(x=>x.id===id);if(!n)return;const d=docu
    <button class="btn ghost" type="button" id="n_del">Удалить</button>`;
   d.hidden=false;const g=x=>document.getElementById(x);g('dClose').onclick=closeCard;
   g('n_save').onclick=async()=>{await FB.update('notes/'+id,{summary:g('n_sum').value});cToast('Сохранено')};
-  g('n_cp').onclick=async()=>{const p=FILTER_PROMPT.replace('{CLIENT}',clientName()).replace('{PEOPLE}',PEOPLE.join(', '))+(n.text||'');try{await navigator.clipboard.writeText(p);cToast('Промпт скопирован')}catch(_){cToast('Не скопировалось')}};
+  g('n_cp').onclick=async()=>{const p=FILTER_PROMPT.replace('{CLIENT}',clientName()).replace('{PEOPLE}',PEOPLE.join(', ')).replace('{KIND}',n.kind||'').replace('{TITLE}',n.title||'').replace('{DATE}',ruDate(n.date)||'')+(n.text||'');try{await navigator.clipboard.writeText(p);cToast('Промпт скопирован')}catch(_){cToast('Не скопировалось')}};
   g('n_parse').onclick=async()=>{const r=parseAnswer(g('n_ans').value);if(!r.found){cToast('Не нашёл разделы ВЫВОДЫ / ЗАДАЧИ');return}
-    const sum=[r.sum.length?'Выводы:\n'+r.sum.map(x=>'- '+x).join('\n'):'',r.q.length?'Вопросы на следующую встречу:\n'+r.q.map(x=>'- '+x).join('\n'):''].filter(Boolean).join('\n\n');
+    const sum=r.report?r.report:[r.sum.length?'Выводы:\n'+r.sum.map(x=>'- '+x).join('\n'):'',r.q.length?'Вопросы на следующую встречу:\n'+r.q.map(x=>'- '+x).join('\n'):''].filter(Boolean).join('\n\n');
     await FB.update('notes/'+id,{summary:sum});
     for(const t of r.tasks)await FB.add('tasks',{client:CUR,title:t.title,who:t.who,due:'',done:false,checklist:[],source:id,createdAt:new Date().toISOString()});
     for(const s of r.ideas)await FB.add('scripts',{client:CUR,title:s,status:'idea',text:'',source:id,createdAt:new Date().toISOString()});
     cToast(`Выводы сохранены, задач ${r.tasks.length}, идей ${r.ideas.length}`);openNote(id)};
   g('n_del').onclick=async()=>{if(g('n_del').dataset.sure){await FB.del('notes/'+id);closeCard()}else{g('n_del').dataset.sure=1;g('n_del').textContent='Точно удалить?'}};}
-function parseAnswer(txt){const out={sum:[],tasks:[],ideas:[],q:[],found:false};let sec=null;
+function parseAnswer(txt){txt=String(txt);const out={sum:[],tasks:[],ideas:[],q:[],found:false,report:''};let sec=null;const mk=txt.search(/^\s*[*#\s]*ДЛЯ ПУЛЬТА/mi);if(mk>=0){out.report=txt.slice(0,mk).trim();txt=txt.slice(mk)}
   for(const raw of String(txt).split('\n')){const l=raw.trim();if(!l)continue;const u=l.toUpperCase().replace(/[*#]/g,'');
     if(u.startsWith('ВЫВОДЫ')){sec='sum';out.found=true;continue}if(u.startsWith('ЗАДАЧИ')){sec='tasks';out.found=true;continue}
     if(u.startsWith('ИДЕИ')){sec='ideas';continue}if(u.startsWith('ВОПРОСЫ')){sec='q';continue}
     const item=l.replace(/^[-•*\d.)\s]+/,'').trim();if(!item||!sec)continue;
-    if(sec==='tasks'){const m=item.match(/^([А-ЯЁA-Z][\wА-Яа-яЁё]+)\s*:\s*(.+)$/);out.tasks.push(m?{who:m[1],title:m[2]}:{who:'',title:item})}else out[sec].push(item)}
+    if(sec==='tasks'){const m=item.match(/^([А-ЯЁA-Z][\wА-Яа-яЁё]+)\s*:\s*(.+)$/);out.tasks.push(m?{who:m[1],title:m[2]}:{who:'',title:item.replace(/^не назначен\s*:\s*/i,'')})}else out[sec].push(item)}
   return out}
 
 /* --- сценарии --- */
