@@ -352,7 +352,7 @@ document.getElementById('nav').addEventListener('click',e=>{const b=e.target.clo
 
 function renderSidebar(){const el=document.querySelector('.projects');const ids=Object.keys(CL).sort((a,b)=>(CL[a].order||99)-(CL[b].order||99));
   el.innerHTML=ids.map(id=>{const c=CL[id];const open=TASKS.filter(t=>t.client===id&&!t.done).length;
-    return `<button class="proj${id===CUR?' on':''}" type="button" data-p="${esc(id)}"><span class="av">${esc(c.initials||c.name.slice(0,2))}</span><span>${esc(c.name)}<small>${esc(c.handle||'')}${open?' · задач '+open:''}</small></span></button>`}).join('')+
+    return `<button class="proj${id===CUR?' on':''}" type="button" data-p="${esc(id)}"><span class="av">${esc(c.initials||c.name.slice(0,2))}</span><span>${esc(c.name)}<small>${esc([c.handle,open?'задач '+open:''].filter(Boolean).join(' · '))}</small></span></button>`}).join('')+
   (isOwner()?'<button class="proj" type="button" id="addClient"><span class="av">+</span><span>Новый клиент</span></button>':'');
   const a=document.getElementById('addClient');if(a)a.onclick=()=>editClient(null);}
 function renderCRM(){renderSidebar();
