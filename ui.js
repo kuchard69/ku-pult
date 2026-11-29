@@ -51,5 +51,17 @@ function syncUI(){const c=CL[CUR]||{};document.getElementById('mav').textContent
 window.syncUI=syncUI;
 const g0=window.goView;window.goView=function(v){g0(v);syncUI()};
 const s0=window.setProject;window.setProject=function(id){s0(id);syncUI()};
+
+// тема: тёмная или светлая, запоминается на устройстве
+const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('kp-theme',t)}catch(_){}
+  document.querySelectorAll('.thm button').forEach(b=>b.classList.toggle('on',b.dataset.th===t));
+  const tb=document.getElementById('thb');if(tb)tb.innerHTML=t==='dark'?SUN:MOON;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#0C0C0E':'#F4F4F5'}
+document.querySelector('.brand').insertAdjacentHTML('afterend','<div class="thm" role="group" aria-label="Тема"><button type="button" data-th="dark">Тёмная</button><button type="button" data-th="light">Светлая</button></div>');
+document.querySelector('.thm').onclick=e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)};
+document.getElementById('mcl').insertAdjacentHTML('afterend','<button class="thb" id="thb" type="button" aria-label="Сменить тему"></button>');
+document.getElementById('thb').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+setTheme(document.documentElement.dataset.theme||'dark');
 renderSidebar();
 })();
