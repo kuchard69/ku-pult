@@ -58,7 +58,7 @@ function pretty(v){let items=v.includes('\n')?v.split(/\n+/):v.split(/(?<=[.!?]|
   if(items.length<=1)return `<p class="plead">${num(esc(v))}</p>`;
   return `<ul class="plist">${items.map((x,i)=>one(x).replace('<li',i===0?'<li class="plead"':'<li')).join('')}</ul>`}
 // числа и суммы выделяем цветом — глаз цепляется за них первым
-function num(h){return h.replace(/(\$\s?\d[\d\s ]*\d|\$\s?\d|\d[\d\s ]{2,}\d|\d+(?:[.,]\d+)?\s?%|\d+(?:[.,]\d+)?\s?(?:млн|тыс|K|М)\b)/g,'<span class="pnum">$1</span>')}
+function num(h){return h.replace(/(\$\s?\d[\d  ]*\d|\$\s?\d|\b\d{1,3}(?:[  ]\d{3})+\b|\d+(?:[.,]\d+)?\s?%|\d+(?:[.,]\d+)?\s?(?:млн|тыс)\b)/g,'<span class="pnum">$1</span>')}
 function rubricFact(){const has=CUR==='ko'&&typeof LIVE!=='undefined'&&LIVE;if(!has)return null;const rs=LIVE.filter(x=>x.status!=='skip'&&(x.client||'ko')===CUR);const c={},posted={};rs.forEach(x=>{const k=x.rubric||'Без рубрики';c[k]=(c[k]||0)+1;if(x.status==='posted')posted[k]=(posted[k]||0)+1});return {c,posted,total:rs.length}}
 function rubricsHTML(){const r=P().rubrics||[],sum=r.reduce((a,x)=>a+(+x.share||0),0),f=rubricFact();
   const rows=r.map((x,i)=>{const n=f?(f.c[x.name]||0):0,pct=f&&f.total?Math.round(n*100/f.total):0,plan=+x.share||0,diff=plan?pct-plan:0;
