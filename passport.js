@@ -46,22 +46,29 @@ function groupHTML(g,i){const p=P();const filled=g.k.filter(k=>k==='rubrics'?(p.
   const body=g.k[0]==='rubrics'?rubricsHTML():`<div class="pgrid">${g.k.map(k=>fieldHTML(PF.find(f=>f[0]===k))).join('')}</div>`;
   return `<section class="pgroup" style="--gc:${g.c}"><div class="pgh"><span class="pgn">${i+1}</span><div><h3>${g.t}</h3><small>${g.d}</small></div><span class="pgf ${filled===g.k.length?'ok':filled?'part':''}">${filled===g.k.length?'заполнено':filled?'заполнено '+filled+' из '+g.k.length:'пусто'}</span></div>${body}</section>`}
 function fieldHTML([k,t,hint]){const v=(P()[k]||'').trim();
-  return `<div class="pfield panel glass${owner()?' ed':''}" data-pf="${k}"><div class="pfh"><b>${t}</b>${owner()?'<span class="pedit">Изменить</span>':''}</div>
+  return `<div class="pfield panel glass${owner()?' ed':''}" data-pf="${k}"><div class="pfh"><b>${t}</b>${owner()?'<button type="button" class="pedit" data-pe="'+k+'">Изменить</button>':''}</div>
    <div class="pfv">${v?pretty(v):`<span class="pe">${esc(hint)}</span>`}</div></div>`}
 // текст раздела → пункты: «Заголовок: суть», цепочки «→» шагами, «A: …» гипотезами
 function pretty(v){let items=v.includes('\n')?v.split(/\n+/):v.split(/(?<=[.!?]|[.!?][»)])\s+(?=[А-ЯЁA-Z«"0-9])/);
   items=items.map(x=>x.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);
   const one=x=>{if(x.includes('→')&&x.split('→').length>2){const m=x.match(/^([^:→]{2,60}):\s*(.*)$/);const head=m?m[1]:'',body=m?m[2]:x;
-      return `<li class="pchain">${head?`<b>${esc(head)}</b>`:''}<span class="psteps">${body.replace(/\.$/,'').split('→').map(t=>`<i>${esc(t.trim())}</i>`).join('<em>→</em>')}</span></li>`}
+      return `<li class="pchain">${head?`<b>${esc(head)}</b>`:''}<span class="psteps">${body.replace(/\.$/,'').split('→').map(t=>`<i>${num(esc(t.trim()))}</i>`).join('<em>→</em>')}</span></li>`}
     const m=x.match(/^([^:]{1,48}):\s+(.+)$/);
-    return m?`<li><b>${esc(m[1])}</b> ${esc(m[2].replace(/\.$/,''))}</li>`:`<li>${esc(x.replace(/\.$/,''))}</li>`};
-  if(items.length<=1)return `<p>${esc(v)}</p>`;
-  const shown=items.slice(0,4).map(one).join(''),rest=items.slice(4).map(one).join('');
-  return `<ul class="plist">${shown}</ul>${rest?`<details class="pmore"><summary>Ещё ${items.length-4}</summary><ul class="plist">${rest}</ul></details>`:''}`}
-function rubricsHTML(){const r=P().rubrics||[],sum=r.reduce((a,x)=>a+(+x.share||0),0);
-  return `<div class="panel glass prub"><div class="ph"><h2>Рубрики</h2>${owner()?'<button class="btn ghost" type="button" id="pr_add">Добавить рубрику</button>':''}</div>
-   ${r.length?`<div class="prlist">${r.map((x,i)=>`<div class="prrow" data-ri="${i}"><div class="prsh"><i style="width:${Math.min(100,+x.share||0)}%"></i></div><div class="prt"><b>${esc(x.name||'Без названия')}</b><span>${+x.share||0}%</span></div><small>${esc(x.about||'')}</small></div>`).join('')}</div>
-   <p class="m" style="margin-top:8px">${sum===100?'Доли в сумме 100%':'Доли в сумме '+sum+'% — должно быть 100%'}</p>`:'<p class="m">Рубрик пока нет. Добавь вручную или загрузи стратегию — пульт разложит сам.</p>'}</div>`}
+    return m?`<li><b>${esc(m[1])}</b> ${num(esc(m[2].replace(/\.$/,'')))}</li>`:`<li>${num(esc(x.replace(/\.$/,'')))}</li>`};
+  if(items.length<=1)return `<p class="plead">${num(esc(v))}</p>`;
+  return `<ul class="plist">${items.map((x,i)=>one(x).replace('<li',i===0?'<li class="plead"':'<li')).join('')}</ul>`}
+// числа и суммы выделяем цветом — глаз цепляется за них первым
+function num(h){return h.replace(/(\$\s?\d[\d\s ]*\d|\$\s?\d|\d[\d\s ]{2,}\d|\d+(?:[.,]\d+)?\s?%|\d+(?:[.,]\d+)?\s?(?:млн|тыс|K|М)\b)/g,'<span class="pnum">$1</span>')}
+function rubricFact(){const has=CUR==='ko'&&typeof LIVE!=='undefined'&&LIVE;if(!has)return null;const rs=LIVE.filter(x=>x.status!=='skip'&&(x.client||'ko')===CUR);const c={},posted={};rs.forEach(x=>{const k=x.rubric||'Без рубрики';c[k]=(c[k]||0)+1;if(x.status==='posted')posted[k]=(posted[k]||0)+1});return {c,posted,total:rs.length}}
+function rubricsHTML(){const r=P().rubrics||[],sum=r.reduce((a,x)=>a+(+x.share||0),0),f=rubricFact();
+  const rows=r.map((x,i)=>{const n=f?(f.c[x.name]||0):0,pct=f&&f.total?Math.round(n*100/f.total):0,plan=+x.share||0,diff=plan?pct-plan:0;
+    return `<div class="prrow" data-ri="${i}"><div class="prt"><b>${esc(x.name||'Без названия')}</b>${f?`<span class="prfact"><span class="pnum">${pct}%</span> по факту${plan?` · план ${plan}%`:''}</span>`:''}</div>
+     <div class="prsh">${f?`<i style="width:${Math.min(100,pct*2)}%"></i>`:''}${plan?`<em style="left:${Math.min(100,plan*2)}%"></em>`:''}</div>
+     <small>${f?`роликов ${n}, выложено ${f.posted[x.name]||0}${plan&&Math.abs(diff)>=5?` · <span class="${diff>0?'pover':'punder'}">${diff>0?'перебор':'недобор'} ${Math.abs(diff)}%</span>`:''} · `:''}${esc(x.about||'')}</small></div>`}).join('');
+  const none=f?(f.c['Без рубрики']||0):0;
+  return `<div class="panel glass prub"><div class="ph"><div><h2>Рубрики</h2>${f?`<div class="sub">Факт посчитан по ${f.total} роликам Склада, без «не берём». Полоса — доля по факту, черта — план</div>`:''}</div>${owner()?'<button class="btn ghost" type="button" id="pr_add">Добавить рубрику</button>':''}</div>
+   ${r.length?`<div class="prlist">${rows}</div>${none?`<p class="m" style="margin-top:8px">Без рубрики: ${none}</p>`:''}
+   <p class="m" style="margin-top:8px">${sum===100?'План в сумме 100%':sum?'План в сумме '+sum+'% — должно быть 100%':'План по долям не задан — нажми на рубрику и укажи долю'}</p>`:'<p class="m">Рубрик пока нет. Добавь вручную или загрузи стратегию — пульт разложит сам.</p>'}</div>`}
 
 window.renderPassport=function(){const el=document.getElementById('ppwrap');if(!el)return;const docs=DOCS.filter(d=>d.client===CUR&&d.kind==='passport').sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));const p=P();
   el.innerHTML=`${pathHTML()}
@@ -78,7 +85,7 @@ window.renderPassport=function(){const el=document.getElementById('ppwrap');if(!
   el.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='удалить?';return}await FB.del('docs/'+b.dataset.ddel);cToast('Удалено')});
   if(g('pr_add'))g('pr_add').onclick=()=>editRubric(-1);
   el.querySelectorAll('.prrow').forEach(x=>{if(owner())x.onclick=()=>editRubric(+x.dataset.ri)});
-  el.querySelectorAll('.pfield.ed').forEach(x=>x.onclick=e=>{if(e.target.closest('textarea,button'))return;editField(x.dataset.pf)});};
+  el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>editField(b.dataset.pe));};
 
 function parseJSON(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1))}catch(_){return null}}
 async function save(upd){upd['passport.updatedAt']=new Date().toISOString();await FB.update('clients/'+CUR,upd)}
