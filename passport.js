@@ -38,7 +38,7 @@ function fieldHTML([k,t,hint]){const v=(P()[k]||'').trim();
   return `<div class="pfield panel glass${owner()?' ed':''}" data-pf="${k}"><div class="pfh"><b>${t}</b>${owner()?'<span class="pedit">Изменить</span>':''}</div>
    <div class="pfv">${v?pretty(v):`<span class="pe">${esc(hint)}</span>`}</div></div>`}
 // текст раздела → пункты: «Заголовок: суть», цепочки «→» шагами, «A: …» гипотезами
-function pretty(v){let items=v.includes('\n')?v.split(/\n+/):v.split(/(?<=[.!?»)])\s+(?=[А-ЯЁA-Z«"0-9])/);
+function pretty(v){let items=v.includes('\n')?v.split(/\n+/):v.split(/(?<=[.!?]|[.!?][»)])\s+(?=[А-ЯЁA-Z«"0-9])/);
   items=items.map(x=>x.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);
   const one=x=>{if(x.includes('→')&&x.split('→').length>2){const m=x.match(/^([^:→]{2,60}):\s*(.*)$/);const head=m?m[1]:'',body=m?m[2]:x;
       return `<li class="pchain">${head?`<b>${esc(head)}</b>`:''}<span class="psteps">${body.replace(/\.$/,'').split('→').map(t=>`<i>${esc(t.trim())}</i>`).join('<em>→</em>')}</span></li>`}
