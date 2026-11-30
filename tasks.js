@@ -6,13 +6,14 @@ const norm=s=>String(s||'').replace(/[BbВв]/g,'Б').replace(/\s/g,'');
 function findReel(t){if(t.reel){const r=reels().find(x=>x.key===t.reel);if(r)return r}
   const m=String(t.title||'').match(/[БбBb]\s*-?\s*(\d{3})/);if(!m)return null;const code='Б-'+m[1];return reels().find(r=>norm(r.id)===code)||null}
 function cover(t){const img=(t.attachments||[]).find(a=>a.type==='image');if(img)return img.data;const r=findReel(t);return r&&r.thumb||''}
-function reelName(r){return r.name||r.about||r.id}
+function reelName(r){const n=r.name||r.about||r.id||'';return n.length>48?n.slice(0,46).replace(/\s+\S*$/,'')+'…':n}
+function reelState(r){return r.status==='posted'?'выложен':r.status==='skip'?'не берём':r.date?(r.date<new Date().toISOString().slice(0,10)?'просрочен ':'в плане ')+ruDate(r.date):'в плане'}
 
 // строка задачи: мини-обложка, название ролика, метки
 const tr0=window.taskRow;window.taskRow=function(t){let h=tr0(t);const c=cover(t),r=findReel(t),labs=(t.labels||[]).map(k=>LABELS.find(l=>l[0]===k)).filter(Boolean);
-  const extra=(r?`<span class="treel">${esc(r.id)} · ${esc(reelName(r))}</span>`:'')+(labs.length?`<span class="tlabs">${labs.map(l=>`<i style="background:${l[2]}">${esc(l[1])}</i>`).join('')}</span>`:'')+((t.attachments||[]).length?`<span class="treel">вложений ${(t.attachments||[]).length}</span>`:'');
+  const extra=(r?`<span class="treel">${String(t.title||'').includes(r.id)?'':esc(r.id)+' · '}${esc(reelName(r))}<em> · ${esc(reelState(r))}</em></span>`:'')+(labs.length?`<span class="tlabs">${labs.map(l=>`<i style="background:${l[2]}">${esc(l[1])}</i>`).join('')}</span>`:'')+((t.attachments||[]).length?`<span class="treel">вложений ${(t.attachments||[]).length}</span>`:'');
   if(extra)h=h.replace('</small></span>','</small>'+extra+'</span>');
-  if(c)h=h.replace('<span class="tt">',`<img class="tcov" src="${esc(c)}" alt="">`+'<span class="tt">');return h};
+  if(c)h=h.replace(/<\/span><\/div>\s*$/,`</span><img class="tcov" src="${esc(c)}" alt=""></div>`).replace('class="trow','class="trow hascov');return h};
 
 // карточка задачи
 const ot0=window.openTask;window.openTask=function(id){ot0(id);const t=TASKS.find(x=>x.id===id);const d=document.getElementById('drawer');if(!t||!d)return;
