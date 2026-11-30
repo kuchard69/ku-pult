@@ -173,3 +173,12 @@ input,textarea,select{background:var(--field)!important;color:var(--ink)!importa
 .tatt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.tatt-i{position:relative}.tatt-i img{width:96px;height:96px;object-fit:cover;border-radius:10px}
 .tatt-i button,.tatt-l button{border:0;background:var(--soft);color:var(--ink);border-radius:99px;width:22px;height:22px;cursor:pointer}.tatt-i button{position:absolute;top:4px;right:4px}
 .tatt-l{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:var(--soft)}.tatt-l a{color:var(--accent);font-size:13px}
+/* конвейер роликов */
+.pipecfg{display:flex;flex-direction:column;gap:8px;margin-top:12px}.pipecfg input{width:100%}
+.pipewarn{margin-top:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--mid) 14%,transparent);font-size:13.5px;line-height:1.5}.pipewarn code{font-size:12px;word-break:break-all}
+.piperow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--hair)}.piperow:first-of-type{border-top:0}
+.piperow img,.pipeph{width:48px;height:85px;object-fit:cover;border-radius:8px;flex:none;background:var(--soft)}
+.pipebody{flex:1;min-width:0}.pipebody b{display:block}.pipebody small{display:block;color:var(--ink-3);margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pipesteps{display:flex;gap:3px;margin-bottom:6px}.pipesteps i{flex:1;max-width:34px;height:4px;border-radius:9px;background:var(--hair)}.pipesteps i.ok{background:var(--good)}.pipesteps i.now{background:var(--accent)}
+.pipebad{color:var(--bad);font-size:13px}.pipeissues{margin-top:6px;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.pipehow{padding-left:18px;line-height:1.6}

@@ -410,7 +410,7 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
 .gate h1{margin:0;font-size:24px}.gate p{margin:0;color:var(--ink-2)}
 @media (max-width:900px){.sck{grid-template-columns:minmax(0,1fr)!important}.nav{gap:4px}.nav button{padding:7px 10px;font-size:13px}}
 </style>
-<link rel="stylesheet" href="theme.css?v=8">
+<link rel="stylesheet" href="theme.css?v=9">
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="app">
   <aside class="side glass">
@@ -433,6 +433,7 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
         <button type="button" data-v="cockpit">Статистика</button>
         <button type="button" data-v="formats">Форматы</button>
         <button type="button" data-v="queue">Склад и выкладка</button>
+        <button type="button" data-v="pipe">Конвейер роликов</button>
         <button type="button" data-v="gloss">Словарь</button>
         <button type="button" data-v="library">Библиотека мозга</button>
         <button type="button" data-v="settings">Настройки</button>
@@ -456,6 +457,7 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
     <section class="view" id="v-notes" hidden><div id="ntwrap"></div></section>
     <section class="view" id="v-scripts" hidden><div id="scwrap"></div></section>
     <section class="view" id="v-library" hidden><div id="libwrap"></div></section>
+    <section class="view" id="v-pipe" hidden><div id="pipewrap"></div></section>
     <section class="view" id="v-settings" hidden><div id="stwrap"></div></section>
     <section class="view" id="v-cockpit" hidden>
       <div class="pbar"><span>Приборы считают</span><div class="seg2" id="period"><button type="button" data-per="10">последние 10</button><button type="button" data-per="30" class="on">последние 30</button><button type="button" data-per="all">все</button></div><span class="mutednote">роликов. Тренд — сравнение с таким же числом роликов до них.</span></div>
@@ -481,5 +483,5 @@ textarea.wide{width:100%;padding:10px 12px;border-radius:10px;border:1px solid v
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden></div>
 
 <div class="gate" id="gate"><div class="card glass"><span class="rec"></span><h1>KU Пульт</h1><p id="gmsg">Загрузка…</p><button class="btn" type="button" id="gbtn">Войти через Google</button></div></div>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body></html>
