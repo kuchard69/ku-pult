@@ -11,7 +11,7 @@ const ago=s=>s?new Date(s).toLocaleString('ru-RU',{day:'numeric',month:'short',h
 window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el)return;
   const c=(typeof CL!=='undefined'&&CL[CUR])||{};const cfg=c.pipe||{},st=c.pipeState||{};
   const mine=PIPE.filter(p=>p.client===CUR).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-  const work=mine.filter(p=>!['done','dup','error'].includes(p.stage)),done=mine.filter(p=>p.stage==='done'),bad=mine.filter(p=>['dup','error'].includes(p.stage));
+  const work=mine.filter(p=>!['done','dup','error','skip'].includes(p.stage)),done=mine.filter(p=>p.stage==='done'),bad=mine.filter(p=>['dup','error'].includes(p.stage)),skipped=mine.filter(p=>p.stage==='skip');
   const reels=(typeof LIVE!=='undefined'&&LIVE)?LIVE.filter(r=>(r.client||'ko')===CUR):[];
   const plan=reels.filter(r=>r.status==='plan'),posted=reels.filter(r=>r.status==='posted'),toApprove=reels.filter(r=>r.auto&&!r.approved&&r.status==='plan');
   el.innerHTML=`
@@ -36,6 +36,7 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
 
   ${work.length?`<div class="panel glass"><h3>Сейчас обрабатывается</h3>${work.map(row).join('')}</div>`:''}
   ${bad.length?`<div class="panel glass"><h3>Нужен твой взгляд</h3>${bad.map(row).join('')}</div>`:''}
+  ${skipped.length?`<div class="panel glass"><h3>Пропущено</h3>${skipped.map(row).join('')}</div>`:''}
   <div class="panel glass"><h3>Готово</h3>${done.map(row).join('')||'<p class="m">Пока ничего. Как только монтажёр положит новый ролик в папку, он появится здесь</p>'}</div>
   <div class="panel glass"><h3>Как контролируется выкладка</h3><ol class="m pipehow">
    <li>Ролик прошёл конвейер — он в Складе со статусом «в плане», датой и временем, и в задачах «Утвердить Б-xxx» с мини-обложкой</li>
@@ -59,7 +60,7 @@ function row(p){const i=STAGES.findIndex(s=>s[0]===p.stage),r=p.reel&&typeof LIV
     <span class="${p.stage==='error'||p.stage==='dup'?'pipebad':'m'}">${esc(p.stageText||'')}</span>
     ${issues.length?`<div class="pipeissues">${issues.slice(0,6).map(x=>`<div>${esc(String(x.sec??''))} с · «${esc(x.onScreen||'')}» → «${esc(x.should||'')}» <span class="m">${esc(x.why||'')}</span></div>`).join('')}</div>`:''}
    </div>
-   ${p.stage==='error'||p.stage==='dup'?`<button class="btn ghost" type="button" data-pretry="${esc(p._doc||p.id)}">Обработать заново</button>`:''}
+   ${p.stage==='error'||p.stage==='dup'||p.stage==='skip'?`<button class="btn ghost" type="button" data-pretry="${esc(p._doc||p.id)}">Обработать заново</button>`:''}
   </div>`}
 
 const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='pipe')renderPipe()};
