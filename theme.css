@@ -182,3 +182,10 @@ input,textarea,select{background:var(--field)!important;color:var(--ink)!importa
 .pipesteps{display:flex;gap:3px;margin-bottom:6px}.pipesteps i{flex:1;max-width:34px;height:4px;border-radius:9px;background:var(--hair)}.pipesteps i.ok{background:var(--good)}.pipesteps i.now{background:var(--accent)}
 .pipebad{color:var(--bad);font-size:13px}.pipeissues{margin-top:6px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .pipehow{padding-left:18px;line-height:1.6}
+.lnk .ddel{border:0;background:none;color:var(--ink-3);cursor:pointer;margin-left:6px;font:inherit;padding:0 2px}.lnk .ddel:hover{color:var(--bad)}
+/* паспорт: пункты */
+.pfv .plist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.pfv .plist li{position:relative;padding-left:14px;line-height:1.5}.pfv .plist li:before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.pfv .plist b{font-weight:600;color:var(--ink)}
+.pfv .pchain{padding-left:0}.pfv .pchain:before{display:none}.pfv .pchain b{display:block;margin-bottom:6px}
+.psteps{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.psteps i{font-style:normal;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--soft)}.psteps em{font-style:normal;color:var(--ink-3)}

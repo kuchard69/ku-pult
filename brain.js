@@ -74,15 +74,17 @@ const rn0=window.renderNotes;window.renderNotes=function(){rn0();const inp=docum
     cToast(online()?'Запись у Claude: расшифровка и разбор':'Мак не в сети — разберу, когда включится');e.target.value=''}};
 
 // паспорт: «Разложить через Claude»
-const rp0=window.renderPassport;window.renderPassport=function(){rp0();const cp=document.getElementById('pp_cp');if(!cp||!isOwner())return;
-  cp.insertAdjacentHTML('beforebegin',`<button class="btn" type="button" id="pp_ai">Разложить через Claude</button>${statusPill()}`);
-  document.getElementById('pp_ai').onclick=async()=>{const ta=document.getElementById('pp_x');let src='';const t=ta.value.trim();
-    if(t&&!ta.dataset.name){const ref=await FB.add('docs',{client:CUR,kind:'passport',name:'текст от '+ruDate(todayISO()),text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});src='docs/'+ref.id}
-    else{const d=passportDocs()[0];if(d)src='docs/'+d.id}
-    if(!src){cToast('Сначала загрузи файл или вставь текст');return}
-    const prompt='Прочитай мои правила контент-стратегии (/Users/roberthannanov/Documents/КЛОД/04_СТРАТЕГИЯ_И_ПРОДАЖИ/01_Контент-стратегия_для_эксперта.md) и по ним разложи материалы.\n'+PASSPORT_PROMPT.replace('{CLIENT}',clientName());
-    const jid=await askBrain({type:'passport',src,prompt},txt=>{const r=parsePassportJSON(txt);if(r)passportPreview(r);else cToast('Claude ответил не в том виде, попробуй ещё раз')});
-    if(jid)cToast('Отправил Claude — паспорт откроется сам, когда он разложит')}};
+window.passportAI=async function(){const st=document.getElementById('pp_st');const ta=document.getElementById('pp_x');const t=ta?ta.value.trim():'';
+  if(t&&!ta.dataset.name){await FB.add('docs',{client:CUR,kind:'passport',name:'текст от '+ruDate(todayISO()),text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});ta.value=''}
+  const seen=new Set(),parts=[];passportDocs().slice().reverse().forEach(d=>{const k=(d.name||'')+'|'+(d.text||'').length;if(seen.has(k)||!(d.text||'').trim())return;seen.add(k);parts.push('=== '+(d.name||'текст')+' ===\n'+d.text)});
+  if(!parts.length){cToast('Сначала загрузи файл или вставь текст');return}
+  const input=parts.join('\n\n').slice(0,600000);
+  const prompt='Прочитай мои правила контент-стратегии (/Users/roberthannanov/Documents/КЛОД/04_СТРАТЕГИЯ_И_ПРОДАЖИ/01_Контент-стратегия_для_эксперта.md) и по ним разложи материалы. Если материалов несколько, сведи их вместе, более новые важнее.\n'+PASSPORT_PROMPT.replace('{CLIENT}',clientName());
+  if(st)st.textContent='Мозг читает материалы и раскладывает…';
+  const jid=await askBrain({type:'passport',input,prompt},txt=>{const r=parsePassportJSON(txt);if(st)st.textContent='';if(r)passportPreview(r);else cToast('Мозг ответил не в том виде — нажми ещё раз')});
+  if(!jid&&st)st.textContent=''};
+const rp0=window.renderPassport;window.renderPassport=function(){rp0();const b=document.getElementById('pp_ai');if(!b||!isOwner())return;
+  b.insertAdjacentHTML('afterend',statusPill());b.onclick=()=>passportAI()};
 
 // настройки: мозг и память
 let MEM=null;
@@ -122,7 +124,7 @@ window.readMaterial=async function(f){
 // паспорт
 const rp1=window.renderPassport;window.renderPassport=function(){rp1();const inp=document.getElementById('pp_f');if(!inp)return;inp.accept='*/*';
   inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{cToast('Читаю файл…');const t=await readMaterial(f);const ta=document.getElementById('pp_x');if(ta){ta.value=t;ta.dataset.name=f.name}
-    await FB.add('docs',{client:CUR,kind:'passport',name:f.name,text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});cToast('Файл прочитан и сохранён в материалы — жми «Разложить через Claude»')}catch(err){cToast(err.message||'Не получилось прочитать')}}};
+    await FB.add('docs',{client:CUR,kind:'passport',name:f.name,text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});if(ta){ta.value='';delete ta.dataset.name}cToast('Файл прочитан — раскладываю по паспорту');setTimeout(passportAI,1500)}catch(err){cToast(err.message||'Не получилось прочитать')}}};
 // встречи: не-аудио файлы тоже через readMaterial
 const rn1=window.renderNotes;window.renderNotes=function(){rn1();const inp=document.getElementById('nt_f');if(!inp)return;inp.accept='*/*';const prev=inp.onchange;
   inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();

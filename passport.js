@@ -11,7 +11,7 @@ const PF=[
  ['taboo','Табу','Темы и слова, которые нельзя трогать'],
  ['competitors','Ориентиры и конкуренты','На кого равняемся, с кем сравнивают'],
  ['notes','Прочее','Всё важное, что не легло в разделы выше']];
-const PROMPT=`Разложи материалы по паспорту проекта {CLIENT}. Бери только то, что есть в тексте, ничего не выдумывай. Чего нет — оставь пустую строку. Цитаты героя и клиентов сохраняй дословно.
+const PROMPT=`Разложи материалы по паспорту проекта {CLIENT}. Бери только то, что есть в тексте, ничего не выдумывай. Чего нет — оставь пустую строку. Внутри каждого раздела пиши короткими пунктами, каждый пункт с новой строки (\\n), в виде «Коротко о чём: суть». Цепочки шагов пиши через «→». Цитаты героя и клиентов сохраняй дословно.
 Ответ дай одним JSON без пояснений, строго с такими ключами:
 {"goal":"","kpi":"","audience":"","positioning":"","voice":"","products":"","formats":"","taboo":"","competitors":"","notes":"","rubrics":[{"name":"","share":0,"about":""}]}
 goal — цель проекта и срок; kpi — цифры успеха; audience — кто зритель, его желания, боли, страхи и слова; positioning — кто герой, чем отличается, против чего; voice — голос и тон; products — что продаём и куда ведём; formats — форматы, площадки, частота; taboo — запретные темы; competitors — ориентиры и конкуренты; notes — прочее важное; rubrics — рубрики контента, share — доля в процентах, about — о чём рубрика.
@@ -36,7 +36,15 @@ function pathHTML(){const c=stageCounts();
 
 function fieldHTML([k,t,hint]){const v=(P()[k]||'').trim();
   return `<div class="pfield panel glass${owner()?' ed':''}" data-pf="${k}"><div class="pfh"><b>${t}</b>${owner()?'<span class="pedit">Изменить</span>':''}</div>
-   <div class="pfv">${v?esc(v):`<span class="pe">${esc(hint)}</span>`}</div></div>`}
+   <div class="pfv">${v?pretty(v):`<span class="pe">${esc(hint)}</span>`}</div></div>`}
+// текст раздела → пункты: «Заголовок: суть», цепочки «→» шагами, «A: …» гипотезами
+function pretty(v){let items=v.includes('\n')?v.split(/\n+/):v.split(/(?<=[.!?»)])\s+(?=[А-ЯЁA-Z«"0-9])/);
+  items=items.map(x=>x.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);
+  const one=x=>{if(x.includes('→')&&x.split('→').length>2){const m=x.match(/^([^:→]{2,60}):\s*(.*)$/);const head=m?m[1]:'',body=m?m[2]:x;
+      return `<li class="pchain">${head?`<b>${esc(head)}</b>`:''}<span class="psteps">${body.replace(/\.$/,'').split('→').map(t=>`<i>${esc(t.trim())}</i>`).join('<em>→</em>')}</span></li>`}
+    const m=x.match(/^([^:]{1,48}):\s+(.+)$/);
+    return m?`<li><b>${esc(m[1])}</b> ${esc(m[2].replace(/\.$/,''))}</li>`:`<li>${esc(x.replace(/\.$/,''))}</li>`};
+  return items.length>1?`<ul class="plist">${items.map(one).join('')}</ul>`:`<p>${esc(v)}</p>`}
 function rubricsHTML(){const r=P().rubrics||[],sum=r.reduce((a,x)=>a+(+x.share||0),0);
   return `<div class="panel glass prub"><div class="ph"><h2>Рубрики</h2>${owner()?'<button class="btn ghost" type="button" id="pr_add">Добавить рубрику</button>':''}</div>
    ${r.length?`<div class="prlist">${r.map((x,i)=>`<div class="prrow" data-ri="${i}"><div class="prsh"><i style="width:${Math.min(100,+x.share||0)}%"></i></div><div class="prt"><b>${esc(x.name||'Без названия')}</b><span>${+x.share||0}%</span></div><small>${esc(x.about||'')}</small></div>`).join('')}</div>
@@ -44,12 +52,11 @@ function rubricsHTML(){const r=P().rubrics||[],sum=r.reduce((a,x)=>a+(+x.share||
 
 window.renderPassport=function(){const el=document.getElementById('ppwrap');if(!el)return;const docs=DOCS.filter(d=>d.client===CUR&&d.kind==='passport').sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));const p=P();
   el.innerHTML=`${pathHTML()}
-  ${owner()?`<div class="panel glass pload"><div class="ph"><div><h2>Загрузить материалы</h2><div class="sub">Стратегия, презентация, бриф, распаковка — PDF, Word, текст. Пульт разложит всё по разделам паспорта</div></div>
-     <label class="btn" style="cursor:pointer">Загрузить файл<input id="pp_f" type="file" accept=".pdf,.docx,.txt,.md,.rtf,.html,.htm,.srt,.vtt,text/*" hidden></label></div>
-     <textarea id="pp_x" rows="4" class="wide" placeholder="Или вставь текст сюда"></textarea>
-     <div class="addrow"><button class="btn ghost" type="button" id="pp_cp">Скопировать промпт для Claude</button><span class="m">Пока мозг не подключён: промпт → в чат с Claude → ответ ниже → «Разложить». После подключения мозга это будет одна кнопка</span></div>
-     <textarea id="pp_ans" rows="3" class="wide" placeholder="Вставь ответ Claude"></textarea><button class="btn" type="button" id="pp_go">Разложить по паспорту</button>
-     ${docs.length?`<div class="lbl" style="padding:0;margin:12px 0 6px">Загруженные материалы</div><div class="links">${docs.map(d=>`<span class="lnk">${esc(d.name||'текст')} · ${esc(ruDate(d.date))}</span>`).join('')}</div>`:''}</div>`:''}
+  ${owner()?`<div class="panel glass pload"><div class="ph"><div><h2>Материалы проекта</h2><div class="sub">Стратегия, презентация, бриф, распаковка, запись созвона — любой файл: PDF, Keynote, Word, аудио, фото. Мозг прочитает всё и сам разложит по разделам паспорта</div></div>
+     <label class="btn" style="cursor:pointer">Загрузить файл<input id="pp_f" type="file" hidden></label></div>
+     <textarea id="pp_x" rows="3" class="wide" placeholder="Или вставь текст сюда"></textarea>
+     <div class="addrow"><button class="btn" type="button" id="pp_ai">Разложить по паспорту</button><span class="m" id="pp_st"></span></div>
+     ${docs.length?`<div class="lbl" style="padding:0;margin:12px 0 6px">Загружено</div><div class="links">${docs.map(d=>`<span class="lnk">${esc(d.name||'текст')} · ${esc(ruDate(d.date))}<button type="button" class="ddel" data-ddel="${esc(d.id)}" aria-label="Удалить">×</button></span>`).join('')}</div>`:''}</div>`:''}
   <div class="pgrid">${PF.slice(0,4).map(fieldHTML).join('')}</div>
   ${rubricsHTML()}
   <div class="pgrid">${PF.slice(4).map(fieldHTML).join('')}</div>
@@ -57,10 +64,7 @@ window.renderPassport=function(){const el=document.getElementById('ppwrap');if(!
   const g=x=>document.getElementById(x);
   if(g('pp_f'))g('pp_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{cToast('Читаю файл…');const t=await readAnyFile(f);g('pp_x').value=t;g('pp_x').dataset.name=f.name;
       await FB.add('docs',{client:CUR,kind:'passport',name:f.name,text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});cToast('Файл сохранён в материалы проекта')}catch(err){cToast(err.message||'Не получилось прочитать')}e.target.value=''};
-  if(g('pp_cp'))g('pp_cp').onclick=async()=>{let t=g('pp_x').value.trim();if(!t){const d=docs[0];t=d?d.text:''}if(!t){cToast('Сначала загрузи файл или вставь текст');return}
-    if(g('pp_x').value.trim()&&!g('pp_x').dataset.name)await FB.add('docs',{client:CUR,kind:'passport',name:'текст от '+ruDate(todayISO()),text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});
-    try{await navigator.clipboard.writeText(PROMPT.replace('{CLIENT}',clientName())+t);cToast('Промпт скопирован')}catch(_){cToast('Не скопировалось')}};
-  if(g('pp_go'))g('pp_go').onclick=()=>{const r=parseJSON(g('pp_ans').value);if(!r){cToast('Не нашёл JSON в ответе');return}preview(r)};
+  el.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='удалить?';return}await FB.del('docs/'+b.dataset.ddel);cToast('Удалено')});
   if(g('pr_add'))g('pr_add').onclick=()=>editRubric(-1);
   el.querySelectorAll('.prrow').forEach(x=>{if(owner())x.onclick=()=>editRubric(+x.dataset.ri)});
   el.querySelectorAll('.pfield.ed').forEach(x=>x.onclick=e=>{if(e.target.closest('textarea,button'))return;editField(x.dataset.pf)});};
