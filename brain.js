@@ -100,3 +100,37 @@ const rs0=window.renderSettings;window.renderSettings=function(){rs0();const el=
   if(MEM===null)FB.get('config/brain').then(d=>{MEM=(d&&d.text)||'';renderBrainPanel()}).catch(()=>{MEM='';renderBrainPanel()});renderBrainPanel()};
 if(VIEW==='settings')renderSettings();
 })();
+
+/* универсальная загрузка материалов: любой формат → текст.
+   Простые форматы читает сам пульт; аудио, видео, сканы, картинки, презентации-картинки, .doc/.key/.xls — мозг на Маке */
+(function(){
+const CH=700000;
+async function sendFile(f,type,extra){const jid='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ext=(f.name.split('.').pop()||'bin').toLowerCase();
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});const n=Math.ceil(b64.length/CH);
+  for(let i=0;i<n;i++){await FB.set('audio/'+jid+'_'+i,{job:jid,i,n,s:b64.slice(i*CH,(i+1)*CH)});cToast('Загружаю файл '+Math.round((i+1)/n*100)+'%')}
+  await FB.set('jobs/'+jid,{type,client:CUR,ext,name:f.name,by:FB.email,status:'queued',createdAt:new Date().toISOString(),...(extra||{})});return jid}
+function waitJob(jid){return new Promise((res,rej)=>{const t=setInterval(async()=>{const j=await FB.get('jobs/'+jid).catch(()=>null);if(!j)return;
+  if(j.status==='done'){clearInterval(t);res(j.result||'')}else if(j.status==='error'){clearInterval(t);rej(new Error(j.error||'ошибка'))}},3000)})}
+window.readMaterial=async function(f){
+  try{const t=await readAnyFile(f);if(t&&t.trim())return t}catch(e){if(!e.fallback)throw e}
+  if(!isOwner())throw new Error('Этот формат читает мозг — его запускает владелец пульта');
+  if(!brainOnline())throw new Error('Этот формат читает мозг, а Мак сейчас не в сети. Включи Мак и загрузи ещё раз');
+  const ext=(f.name.split('.').pop()||'').toLowerCase(),audio=f.type.startsWith('audio/')||f.type.startsWith('video/')||/^(mp3|m4a|wav|aac|ogg|opus|flac|mp4|mov|webm|mkv|amr|3gp)$/.test(ext);
+  if(f.size>150*1024*1024)throw new Error('Файл больше 150 МБ');
+  const jid=audio?await sendFile(f,'audio'):await sendFile(f,'extract',{prompt:'Прочитай приложенный файл целиком и выпиши всё его содержание текстом: заголовки, все слова со слайдов и картинок, таблицы, подписи. Ничего не сокращай и не пересказывай, не добавляй своих выводов. Если это презентация — по слайдам, с номерами.'});
+  cToast(audio?'Мак расшифровывает запись…':'Мозг читает файл…');return await waitJob(jid)};
+// паспорт
+const rp1=window.renderPassport;window.renderPassport=function(){rp1();const inp=document.getElementById('pp_f');if(!inp)return;inp.accept='*/*';
+  inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{cToast('Читаю файл…');const t=await readMaterial(f);const ta=document.getElementById('pp_x');if(ta){ta.value=t;ta.dataset.name=f.name}
+    await FB.add('docs',{client:CUR,kind:'passport',name:f.name,text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});cToast('Файл прочитан и сохранён в материалы — жми «Разложить через Claude»')}catch(err){cToast(err.message||'Не получилось прочитать')}}};
+// встречи: не-аудио файлы тоже через readMaterial
+const rn1=window.renderNotes;window.renderNotes=function(){rn1();const inp=document.getElementById('nt_f');if(!inp)return;inp.accept='*/*';const prev=inp.onchange;
+  inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(f.type.startsWith('audio/')||f.type.startsWith('video/')||/^(mp3|m4a|wav|aac|ogg|opus|flac|mp4|mov|webm|mkv|amr|3gp)$/.test(ext))return prev(e);
+    try{cToast('Читаю файл…');const t=await readMaterial(f);document.getElementById('nt_x').value=t;const ti=document.getElementById('nt_t');if(ti&&!ti.value)ti.value=f.name.replace(/\.[^.]+$/,'');cToast('Готово — проверь текст и нажми «Сохранить»')}catch(err){cToast(err.message||'Не получилось прочитать')}e.target.value=''}};
+// сценарий: загрузить текст сценария из файла
+const os1=window.openScript;window.openScript=function(id){os1(id);const x=document.getElementById('s_x');if(!x)return;
+  x.closest('label').insertAdjacentHTML('afterend','<label class="btn ghost" style="cursor:pointer;align-self:flex-start">Загрузить сценарий из файла<input id="s_file" type="file" hidden></label>');
+  document.getElementById('s_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{cToast('Читаю файл…');const t=await readMaterial(f);x.value=(x.value?x.value+'\n\n':'')+t;cToast('Текст добавлен — нажми «Сохранить»')}catch(err){cToast(err.message||'Не получилось прочитать')}}};
+if(VIEW==='passport')renderPassport();if(VIEW==='notes')renderNotes();
+})();

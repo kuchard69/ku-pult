@@ -71,17 +71,20 @@ renderSidebar();
 /* чтение файлов для «Встреч и заметок»: текст, субтитры, PDF, Word; аудио и видео — после подключения мозга */
 (function(){
 const load=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Не загрузился модуль чтения файла'));document.head.append(s)});
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',MAMMOTH='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',MAMMOTH='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',JSZIPU='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 const subs=t=>t.replace(/^WEBVTT.*$/m,'').replace(/^\d+\s*$/gm,'').replace(/^[\d:.,]+\s*-->\s*[\d:.,]+.*$/gm,'').replace(/<[^>]+>/g,'').replace(/\n{2,}/g,'\n').trim();
 window.readAnyFile=async function(f){const n=(f.name||'').toLowerCase(),ext=n.split('.').pop(),type=f.type||'';
-  if(type.startsWith('audio/')||type.startsWith('video/')||/^(mp3|m4a|wav|aac|ogg|opus|flac|mp4|mov|webm|mkv)$/.test(ext))
-    throw new Error('Аудио и видео пульт будет расшифровывать сам после подключения мозга. Пока загрузи текст расшифровки или PDF');
-  if(f.size>40*1024*1024)throw new Error('Файл больше 40 МБ');
+  const fb=m=>{const e=new Error(m);e.fallback=true;return e};
+  if(type.startsWith('audio/')||type.startsWith('video/')||/^(mp3|m4a|wav|aac|ogg|opus|flac|mp4|mov|webm|mkv|amr|3gp)$/.test(ext)){const e=fb('Аудио и видео расшифровывает мозг');e.audio=true;throw e}
+  if(f.size>60*1024*1024)throw new Error('Файл больше 60 МБ');
   if(ext==='pdf'){await load(PDFJS);pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out=[];
     for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();let line='',lastY=null,rows=[];for(const it of c.items){const y=it.transform[5];if(lastY!==null&&Math.abs(y-lastY)>2){rows.push(line);line=''}line+=it.str;lastY=y}rows.push(line);out.push(rows.join('\n'))}
-    const t=out.join('\n\n').trim();if(!t)throw new Error('В PDF нет текста — похоже, это скан');return t}
+    const t=out.join('\n\n').trim();if(t.replace(/\s/g,'').length<40*Math.max(1,pdf.numPages/4))throw fb('В PDF почти нет текста — похоже, это картинки или скан');return t}
   if(ext==='docx'){await load(MAMMOTH);const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});return r.value.trim()}
-  if(ext==='doc')throw new Error('Старый формат .doc не читается. Сохрани как .docx или PDF');
+  if(ext==='pptx'){await load(JSZIPU);const z=await JSZip.loadAsync(await f.arrayBuffer());const names=Object.keys(z.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);
+    const out=[];for(const k of names){const x=await z.files[k].async('string');const paras=x.split('</a:p>').map(p=>(p.match(/<a:t>([^<]*)<\/a:t>/g)||[]).map(m=>m.slice(5,-6)).join('')).filter(Boolean);out.push('Слайд '+k.match(/\d+/)[0]+'\n'+paras.join('\n'))}
+    const t=out.join('\n\n').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').trim();if(t.replace(/\s|Слайд \d+/g,'').length<40)throw fb('В презентации почти нет текста');return t}
+  if(/^(png|jpe?g|webp|heic|gif|doc|key|pages|xls|xlsx|numbers|ppt|odt|odp|rtfd)$/.test(ext)||type.startsWith('image/'))throw fb('Этот формат читает мозг');
   let t=await f.text();
   if(ext==='srt'||ext==='vtt')return subs(t);
   if(ext==='rtf')return t.replace(/\\par[d]?/g,'\n').replace(/\{\\\*[^}]*\}|\\[a-z]+-?\d* ?|[{}]/g,'').trim();
