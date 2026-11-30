@@ -237,3 +237,4 @@ select,input,textarea{max-width:100%;box-sizing:border-box}
 .porow p span{display:block;font-size:11.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
 .porub{margin-top:14px;padding-left:12px;border-left:3px solid var(--gc)}.porub b{display:block;font:650 14px var(--f-ui);margin-bottom:8px}
 @media (max-width:900px){.porows{grid-template-columns:minmax(0,1fr)}}
+.porows{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:1300px){.porows{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:700px){.porows{grid-template-columns:minmax(0,1fr)}}
