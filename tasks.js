@@ -20,15 +20,15 @@ const ot0=window.openTask;window.openTask=function(id){ot0(id);const t=TASKS.fin
   const r=findReel(t),c=cover(t),att=t.attachments||[],labs=t.labels||[];
   const head=d.querySelector('.dhead');
   if(c)head.insertAdjacentHTML('afterend',`<div class="tcard-cover"><img src="${esc(c)}" alt=""></div>`);
-  const box=document.createElement('div');box.className='sec';box.innerHTML=`
+  const box=document.createElement('div');box.className='sec tsec';box.innerHTML=`
    <h4>Метки</h4><div class="tlabpick">${LABELS.map(l=>`<button type="button" data-lab="${l[0]}" class="${labs.includes(l[0])?'on':''}" style="--lc:${l[2]}">${esc(l[1])}</button>`).join('')}</div>
    <h4 style="margin-top:14px">Ролик</h4>
    ${r?`<div class="treelcard" data-openreel="${esc(r.key)}">${r.thumb?`<img src="${esc(r.thumb)}" alt="">`:''}<div><b>${esc(r.id)} · ${esc(reelName(r))}</b><small>${esc([r.type,r.date?ruDate(r.date)+' '+(r.time||''):'',r.status==='posted'?'выложен':r.status==='plan'?'в плане':'не берём'].filter(Boolean).join(' · '))}</small>${r.drive?`<a href="${esc(r.drive)}" target="_blank" rel="noopener">Открыть видео на Диске</a>`:''}</div></div>`:'<p class="m">Ролик не привязан</p>'}
-   ${reels().length?`<label style="margin-top:8px">Привязать ролик<select id="t_reel"><option value="">—</option>${reels().filter(x=>x.status!=='skip').map(x=>`<option value="${esc(x.key)}" ${r&&r.key===x.key?'selected':''}>${esc(x.id)} · ${esc(reelName(x)).slice(0,60)}</option>`).join('')}</select></label>`:''}
+   ${reels().length?`<label class="tfield">Привязать другой ролик<select id="t_reel"><option value="">—</option>${reels().filter(x=>x.status!=='skip').map(x=>`<option value="${esc(x.key)}" ${r&&r.key===x.key?'selected':''}>${esc(x.id)} · ${esc(reelName(x)).slice(0,60)}</option>`).join('')}</select></label>`:''}
    <h4 style="margin-top:14px">Вложения</h4>
    <div class="tatt">${att.map((a,i)=>a.type==='image'?`<div class="tatt-i"><img src="${esc(a.data)}" alt=""><button type="button" data-adel="${i}" aria-label="Удалить">×</button></div>`:`<div class="tatt-l"><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name||a.url)}</a><button type="button" data-adel="${i}" aria-label="Удалить">×</button></div>`).join('')||'<p class="m">Пока ничего</p>'}</div>
    <form class="addrow" id="t_link"><input id="t_lurl" placeholder="Ссылка: Диск, Trello, пост, документ"><button class="btn ghost" type="submit">Добавить ссылку</button></form>
-   <label class="btn ghost" style="cursor:pointer;align-self:flex-start;margin-top:6px">Добавить фото или обложку<input id="t_img" type="file" accept="image/*" hidden></label>`;
+   <label class="btn ghost tphoto">Добавить фото или обложку<input id="t_img" type="file" accept="image/*" hidden></label>`;
   const cl=d.querySelector('#t_cl');(cl?cl.closest('.sec'):d.querySelector('.ctl')).insertAdjacentElement('beforebegin',box);
   const save=async upd=>{await FB.update('tasks/'+id,upd)};
   box.querySelectorAll('[data-lab]').forEach(b=>b.onclick=async()=>{const k=b.dataset.lab,s=new Set(t.labels||[]);s.has(k)?s.delete(k):s.add(k);await save({labels:[...s]});openTask(id)});

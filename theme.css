@@ -189,3 +189,26 @@ input,textarea,select{background:var(--field)!important;color:var(--ink)!importa
 .pfv .plist b{font-weight:600;color:var(--ink)}
 .pfv .pchain{padding-left:0}.pfv .pchain:before{display:none}.pfv .pchain b{display:block;margin-bottom:6px}
 .psteps{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.psteps i{font-style:normal;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--soft)}.psteps em{font-style:normal;color:var(--ink-3)}
+/* общие правки вёрстки */
+label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+select,input,textarea{max-width:100%;box-sizing:border-box}
+.tsec h4{margin:16px 0 8px}.tsec h4:first-child{margin-top:0}
+.tsec .tfield{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:12px;color:var(--ink-3)}
+.tsec .tfield select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--hair);background:var(--glass-strong);color:var(--ink);font:inherit;font-size:15px}
+.tsec .tatt .m,.tsec>.m{margin:0 0 8px;font-size:14px}
+.tsec #t_link{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.tsec #t_link input{width:100%;flex:none}
+.tsec #t_link .btn,.tsec .tphoto{align-self:flex-start}
+.tsec .tphoto{margin-top:10px}
+/* телефон: ничего не обрезается и не налезает */
+.ph{flex-wrap:wrap;gap:10px}.ph>div{min-width:0;flex:1 1 220px}.panel .sub{white-space:normal;overflow-wrap:anywhere}
+.pipecfg label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-3)}
+.pipecfg input{padding:10px 12px;border-radius:10px;border:1px solid var(--hair);background:var(--glass-strong);color:var(--ink);font:inherit;font-size:15px}
+.pipecfg .row{display:flex}
+@media (max-width:700px){
+ .ppath{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}.ppath .parr{display:none}.pstep{min-width:0;padding:8px 4px}
+ #nt_k,#nt_d,#nt_t,#nt_x{width:100%}
+ .addrow>input,.addrow>select{flex:1 1 100%;width:100%}
+ .addrow>.btn{flex:0 0 auto}
+}
+.panel>.ph,.panel>div>.ph{white-space:normal;overflow:visible}
