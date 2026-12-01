@@ -287,3 +287,13 @@ select,input,textarea{max-width:100%;box-sizing:border-box}
 .av.big{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;background:var(--accent-soft);color:var(--accent);overflow:hidden;flex:none}.av.big img{width:100%;height:100%;object-fit:cover}
 .pfhint{margin:8px 0 0;font-size:12.5px}
 @media (min-width:821px){main>.top{padding-right:56px}}
+/* опись материала */
+.invtot{font-size:28px}
+.invleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-3);margin-bottom:10px}.invleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.invlist{display:flex;flex-direction:column;gap:8px}
+.invrow{padding:12px 16px;border-radius:14px;background:var(--soft)}
+.invh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.invh b{font:600 14px/1.35 var(--f-ui)}.invh .pnum{font-size:15px}.pnum.ok{color:var(--good)}.pnum.bad{color:var(--bad)}
+.invbar{display:flex;height:8px;border-radius:9px;overflow:hidden;background:var(--hair);margin:8px 0 6px;gap:2px}
+.invbar i,.invleg i{display:block}.invbar .posted{background:var(--good)}.invbar .plan,.invleg .plan{background:var(--accent)}.invbar .skip,.invleg .skip{background:var(--ink-3)}.invbar .none,.invleg .none{background:var(--bad)}
+.invleg .posted{background:var(--good)}
+.invrow small{font-size:12.5px;color:var(--ink-3);line-height:1.45}.pbad{color:var(--bad);font-weight:600}

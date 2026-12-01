@@ -6,6 +6,7 @@ const STAGES=[['found','Найден'],['download','Скачан'],['check','Н�
 const KO_FOLDER='https://drive.google.com/drive/folders/1U-ENGxwE_adJUgwC3nKNFoWCusJdzejn';
 const SA='firebase-adminsdk-fbsvc@ku-pult.iam.gserviceaccount.com';
 FB.watch('pipe',l=>{PIPE=l;if(VIEW==='pipe')renderPipe()});
+let INV={};FB.watch('pipe_index',l=>{INV={};l.forEach(x=>INV[x._doc||x.id]=x);if(VIEW==='pipe')renderPipe()});
 const ago=s=>s?new Date(s).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 
 window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el)return;
@@ -38,6 +39,7 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
   ${bad.length?`<div class="panel glass"><h3>Нужен твой взгляд</h3>${bad.map(row).join('')}</div>`:''}
   ${skipped.length?`<div class="panel glass"><h3>Пропущено</h3>${skipped.map(row).join('')}</div>`:''}
   <div class="panel glass"><h3>Готово</h3>${done.map(row).join('')||'<p class="m">Пока ничего. Как только монтажёр положит новый ролик в папку, он появится здесь</p>'}</div>
+  ${invHTML(reels)}
   <div class="panel glass"><h3>Как контролируется выкладка</h3><ol class="m pipehow">
    <li>Ролик прошёл конвейер — он в Складе со статусом «в плане», датой и временем, и в задачах «Утвердить Б-xxx» с мини-обложкой</li>
    <li>Утверждаешь в задаче или правишь обложку и подпись в карточке ролика</li>
@@ -52,6 +54,20 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
   el.querySelectorAll('[data-preel]').forEach(b=>b.onclick=()=>{if(typeof openLive==='function'){goView('queue');openLive(b.dataset.preel)}});
   el.querySelectorAll('[data-pretry]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await FB.update('pipe/'+b.dataset.pretry,{stage:'found',stageText:'в очереди заново'});cToast('Поставил в очередь')});
 };
+// опись материала по съёмочным дням: что лежит в папке монтажёра и что из этого уже в Складе
+function invHTML(reels){const inv=INV[CUR];if(!inv||!inv.folders)return `<div class="panel glass"><h3>Материал по съёмочным дням</h3><p class="m">Опись появится после первой проверки папки монтажёра</p></div>`;
+  const byId={};reels.forEach(r=>{const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(m)byId[m[1]]=r});
+  const skipped=new Set(PIPE.filter(p=>p.client===CUR&&p.stage==='skip').map(p=>p.fid));
+  let tv=0,tin=0;const rows=inv.folders.map(f=>{const st={in:0,posted:0,plan:0,skip:0,raw:0,none:0};f.files.forEach(x=>{const r=byId[x.id];if(r){st.in++;st[r.status]=(st[r.status]||0)+1}else if(skipped.has(x.id))st.raw++;else st.none++});
+    const real=f.files.length-st.raw;tv+=real;tin+=st.in;const cov=real?Math.round(st.in*100/real):100;
+    return `<div class="invrow"><div class="invh"><b>${esc(f.name)}</b><span class="pnum ${cov===100?'ok':cov>=50?'':'bad'}">${cov}%</span></div>
+     <div class="invbar">${['posted','plan','skip','none'].map(k=>st[k]?`<i class="${k}" style="flex:${st[k]}"></i>`:'').join('')}</div>
+     <small>роликов ${real}: в Складе ${st.in} (выложено ${st.posted}, в плане ${st.plan}, не берём ${st.skip})${st.none?` · <span class="pbad">не разобрано ${st.none}</span>`:''}${st.raw?` · исходников пропущено ${st.raw}`:''}</small></div>`}).join('');
+  const noDrive=reels.filter(r=>!/\/d\//.test(r.drive||'')).length,cov=tv?Math.round(tin*100/tv):0;
+  return `<div class="panel glass"><div class="ph"><div><h3>Материал по съёмочным дням</h3><div class="sub">Папки монтажёра на Диске сверены со Складом. Опись от ${esc(ago(inv.at))}</div></div><span class="pnum invtot">${cov}%</span></div>
+   <p class="rformula">Оцифровано ${cov}% = ${tin} роликов, которые есть в Складе ÷ ${tv} роликов в папках монтажёра × 100. Исходники и длинные видео не считаются${noDrive?`. Ещё ${noDrive} роликов Склада без ссылки на Диск — их нет в описи`:''}</p>
+   <div class="invleg"><span><i class="posted"></i>выложено</span><span><i class="plan"></i>в плане</span><span><i class="skip"></i>не берём</span><span><i class="none"></i>не разобрано</span></div>
+   <div class="invlist">${rows}</div></div>`}
 function row(p){const i=STAGES.findIndex(s=>s[0]===p.stage),r=p.reel&&typeof LIVE!=='undefined'&&LIVE?LIVE.find(x=>x.key===p.reel):null,issues=(p.subs&&p.subs.issues)||[];
   return `<div class="piperow${r?' clk':''}" ${r?`data-preel="${esc(r.key)}"`:''}>
    ${r&&r.thumb?`<img src="${esc(r.thumb)}" alt="">`:'<span class="pipeph"></span>'}
