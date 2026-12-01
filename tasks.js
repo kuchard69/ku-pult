@@ -47,7 +47,7 @@ function shrink(f,max,q){return new Promise((res,rej)=>{const img=new Image();im
 function loadSortable(){return window.Sortable?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 let dragging=false;
 async function bindSort(){if(VIEW!=='tasks')return;await loadSortable();document.querySelectorAll('#tkwrap .tgroup').forEach(g=>{if(g._s)return;
-  g._s=Sortable.create(g,{draggable:'.trow',handle:'.trow',filter:'.tchk',preventOnFilter:false,delay:180,delayOnTouchOnly:true,animation:160,ghostClass:'tghost',
+  g._s=Sortable.create(g,{draggable:'.trow',handle:'.trow',filter:'.tchk',preventOnFilter:false,delay:180,delayOnTouchOnly:true,forceFallback:true,fallbackTolerance:4,animation:160,ghostClass:'tghost',
     onStart:()=>{dragging=true},onEnd:async()=>{setTimeout(()=>dragging=false,50);const ids=[...g.querySelectorAll('.trow')].map(r=>r.dataset.t);await Promise.all(ids.map((id,i)=>FB.update('tasks/'+id,{ord:(i+1)*10})));cToast('Порядок сохранён')}})})}
 const rt0=window.renderTasks;window.renderTasks=function(){if(dragging)return;rt0();bindSort()};
 document.addEventListener('click',e=>{if(dragging&&e.target.closest('[data-t]')){e.stopImmediatePropagation();e.preventDefault()}},true);
