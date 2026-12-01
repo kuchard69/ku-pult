@@ -95,5 +95,6 @@ function newScript(st){const d=document.getElementById('drawer');const r=((CL[CU
   g('n_save').onclick=async()=>{const t=g('n_t').value.trim();if(!t){cToast('Нужно название');return}
     await FB.add('scripts',{client:CUR,title:t,format:g('n_f').value.trim(),rubric:g('n_r').value,hook:g('n_h')?g('n_h').value.trim():'',text:g('n_x').value,status:st,source:'manual',sourceTitle:g('n_s').value.trim()||'Добавлено вручную',createdAt:new Date().toISOString()});closeCard();cToast('Добавлено')}}
 
+const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='formats')renderFormats()};
 if(VIEW==='formats')renderFormats();if(VIEW==='scripts')renderScripts();
 })();

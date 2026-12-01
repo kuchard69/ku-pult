@@ -89,7 +89,7 @@ async function start(user) {
   }
   window.RAW = b.RAW; window.BLOG = b.BLOG; window.KO = b.KO;
   try { const ap = await FB.get('config/app'); window.__people = ap && ap.people; } catch (_) {}
-  await loadScript('pult.js?v=5'); FB.watch = watch; await loadScript('ui.js?v=9'); await loadScript('passport.js?v=11'); await loadScript('brain.js?v=4'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=6'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=1');
+  await loadScript('pult.js?v=5'); FB.watch = watch; await loadScript('ui.js?v=9'); await loadScript('passport.js?v=11'); await loadScript('brain.js?v=4'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=6'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=2');
   gate.hidden = true;
   if (window.__people) window.__crm.people(window.__people);
   watch('clients', window.__crm.clients); watch('tasks', window.__crm.tasks);
