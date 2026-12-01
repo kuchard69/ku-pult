@@ -338,3 +338,4 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .lvst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.lvst div{padding:10px;border-radius:12px;background:var(--soft)}.lvst b{display:block;font:700 17px var(--f-ui);font-variant-numeric:tabular-nums}.lvst small{font-size:11.5px;color:var(--ink-3)}
 .rviews{font-size:12px;color:var(--ink-2)}
 @media (max-width:520px){.lvst{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tghost{opacity:.4;background:var(--accent-soft,var(--soft))}.tgroup .trow{touch-action:pan-y}
