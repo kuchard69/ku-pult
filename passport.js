@@ -40,7 +40,41 @@ function stageCounts(){const p=P(),sc=SCRIPTS.filter(s=>s.client===CUR),has=CUR=
   return {strategy:filled+'/'+PF.length,rubrics:(p.rubrics||[]).length,idea:sc.filter(s=>s.status==='idea').length,ready:sc.filter(s=>s.status==='ready').length,shot:sc.filter(s=>s.status==='shot').length,edited:sc.filter(s=>s.status==='edited').length,
     stock:has?LIVE.filter(r=>r.status==='plan').length:'—',posted:(has?LIVE.filter(r=>r.status==='posted').length:0)+sc.filter(s=>s.status==='posted').length,stats:(typeof PROJ!=='undefined'&&PROJ[CUR])?'на 14.10':'—'}}
 function pathHTML(){const c=stageCounts();
-  return `<div class="ppath glass" role="list">${PATH.map(([k,t,v],i)=>`<button type="button" class="pstep" role="listitem"${(v==='queue'||v==='cockpit')&&!(typeof PROJ!=='undefined'&&PROJ[CUR])?' disabled':' data-go="'+v+'"'}><span class="pn${/^0(\/|$)/.test(String(c[k]))||c[k]==='—'?' zero':''}">${esc(String(c[k]))}</span><span class="pt">${t}</span></button>${i<PATH.length-1?'<span class="parr" aria-hidden="true"></span>':''}`).join('')}</div>`}
+  return `<div class="ppath glass" role="list">${PATH.map(([k,t,v],i)=>`<button type="button" class="pstep" role="listitem" data-tipk="${k}"${(v==='queue'||v==='cockpit')&&!(typeof PROJ!=='undefined'&&PROJ[CUR])?' disabled':' data-go="'+v+'"'}><span class="pn${/^0(\/|$)/.test(String(c[k]))||c[k]==='—'?' zero':''}">${esc(String(c[k]))}</span><span class="pt">${t}</span></button>${i<PATH.length-1?'<span class="parr" aria-hidden="true"></span>':''}`).join('')}</div>`}
+
+// подсказки к шагам пути: что значит цифра, из чего она складывается, что с этим делать
+const D2=s=>{if(!s)return '';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})};
+function stepInfo(k){const p=P(),c=stageCounts(),has=CUR==='ko'&&typeof LIVE!=='undefined'&&LIVE,today=todayISO(),sc=SCRIPTS.filter(s=>s.client===CUR);
+  const rs=has?LIVE.filter(x=>(x.client||'ko')===CUR):[];const r=p.rubrics||[];const f=typeof rubricFact==='function'?rubricFact():null;
+  if(k==='strategy'){const empty=PF.filter(([kk])=>!(p[kk]||'').trim()).map(x=>x[1]);const withPlan=r.filter(x=>+x.share);
+    let ok=0;if(f&&withPlan.length)withPlan.forEach(x=>{const pct=f.total?Math.round((f.c[x.name]||0)*100/f.total):0;if(Math.abs(pct-x.share)<5)ok++});
+    return {t:'Стратегия '+c.strategy,f:'Сколько из 10 разделов паспорта заполнено: цель, цифры, аудитория, позиционирование, голос, продукты, форматы, табу, ориентиры, прочее',
+      lines:[empty.length?'Пусто: '+empty.join(', '):'Все разделы заполнены',
+        withPlan.length?`Соблюдение: ${ok} из ${withPlan.length} рубрик в пределах ±5% от плана`:'Соблюдение пока не посчитать: у рубрик не задан план по долям'],
+      rec:empty.length?`Заполнить «${empty[0]}»${empty[1]?' и «'+empty[1]+'»':''}: без них мозг не знает, чего избегать и на кого равняться. Задать доли рубрик — тогда пульт будет считать, насколько контент идёт по стратегии`:'Задать доли рубрик и сверять факт с планом раз в неделю'}}
+  if(k==='rubrics'){const top=f?Object.entries(f.c).filter(([n])=>n!=='Без рубрики').sort((a,b)=>b[1]-a[1]):[];const low=f?r.filter(x=>f.total&&(f.c[x.name]||0)*100/f.total<5).map(x=>x.name):[];
+    return {t:'Рубрики: '+r.length,f:'Постоянные темы блога из паспорта. Доли посчитаны по роликам Склада без «не берём»'+(f?' ('+f.total+')':''),
+      lines:[top[0]?`Больше всего: ${top[0][0]} — ${Math.round(top[0][1]*100/f.total)}%`:'',low.length?'Почти пусто (меньше 5%): '+low.join(', '):'',r.some(x=>+x.share)?'':'План по долям не задан'].filter(Boolean),
+      rec:top[0]&&top[0][1]*100/f.total>30?`Перекос в «${top[0][0]}». Следующие съёмки планировать под рубрики, где меньше 5%${low.includes('Real Estate 2088')?', в первую очередь недвижимость 2088 — это одна из целей стратегии':''}`:'Держать баланс рубрик по плану'}}
+  if(k==='idea'){const ideas=sc.filter(s=>s.status==='idea');return {t:'Идеи: '+ideas.length,f:'Сценарии со статусом «идея» в разделе «Сценарии»',lines:[ideas.length?'Последняя: '+(ideas.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''))[0].title||''):'Идей пока нет'],rec:ideas.length?'Выбрать идеи под ближайший съёмочный день и перевести их в «Сценарий готов»':'Собрать идеи из встреч и разборов конкурентов'}}
+  if(k==='ready'||k==='shot'||k==='edited'){const nm={ready:'Сценарий готов',shot:'Снято',edited:'Смонтировано'}[k];return {t:nm+': '+c[k],f:`Сценарии со статусом «${nm.toLowerCase()}» в разделе «Сценарии»`,
+    lines:['Сейчас ролики попадают в Склад напрямую с Диска монтажёра, минуя эти статусы, поэтому здесь ноль'],rec:'Когда идея уходит в съёмку — переводить её по шагам: так видно, что застряло между съёмкой и монтажом'}}
+  if(k==='stock'){const plan=rs.filter(x=>x.status==='plan');const late=plan.filter(x=>x.date&&x.date<today);const next=plan.map(x=>x.date).filter(d=>d&&d>=today).sort();const last=plan.map(x=>x.date).filter(Boolean).sort().pop();
+    return {t:'Склад: '+plan.length,f:'Ролики со статусом «в плане»: смонтированы и ждут выкладки',lines:[next[0]?'Ближайший: '+D2(next[0]):'',last?'Сетка расписана до '+D2(last):'',late.length?`Просрочено: ${late.length} — дата прошла, а «Выложил» не нажато`:'Просрочек нет'].filter(Boolean),
+      rec:late.length?'Отметить в Складе, что вышло, или перенести даты — иначе счётчик «выложено» врёт':`Запаса хватит примерно на ${Math.round(plan.length/2.5)} дней при 2–3 роликах в день`}}
+  if(k==='posted'){const post=rs.filter(x=>x.status==='posted');const ds=post.map(x=>x.postedAt).filter(Boolean).sort();const pp=(typeof PROJ!=='undefined'&&PROJ[CUR]&&PROJ[CUR].posts)||[];const pd=pp.map(x=>x.dt||x.date).filter(Boolean).sort();
+    return {t:'Выложено: '+c.posted,f:'Ролики Склада, отмеченные «Выложил»'+(sc.some(s=>s.status==='posted')?', плюс сценарии со статусом «выложено»':''),
+      lines:[ds.length?`Отметки с ${D2(ds[0])} по ${D2(ds[ds.length-1])}`:'Даты отметок у старых роликов не сохранились: они перенесены из реестра','Учёт Склада ведётся с роликов, сверенных с профилем с 21 апреля 2026',pd.length?`Всего в профиле по статистике: ${pp.length} публикаций с ${D2(pd[0])} по ${D2(pd[pd.length-1])}`:''].filter(Boolean),
+      rec:'Нажимать «Выложил» в день публикации. Когда подключим Instagram, отметка будет ставиться сама'}}
+  if(k==='stats')return {t:'Статистика',f:'Просмотры, охваты, сохранения и подписки по публикациям из выгрузки Instagram',lines:['Данные на 14 октября 2026, новее пока нет'],rec:'Подключить Instagram через Мак — тогда цифры будут обновляться сами'};
+  return null}
+let TIP=null;
+function bindTips(root){root.querySelectorAll('[data-tipk]').forEach(b=>{b.onmouseenter=b.onfocus=()=>{const i=stepInfo(b.dataset.tipk);if(!i)return;if(!TIP){TIP=document.createElement('div');TIP.className='ptip';document.body.appendChild(TIP)}
+    TIP.innerHTML=`<b>${esc(i.t)}</b><p class="ptf">${esc(i.f)}</p>${i.lines.map(l=>`<p>${esc(l)}</p>`).join('')}${i.rec?`<div class="ptr"><span>Что сделать</span>${esc(i.rec)}</div>`:''}<small>Нажми, чтобы открыть раздел</small>`;
+    const r=b.getBoundingClientRect();TIP.style.display='block';const w=TIP.offsetWidth;TIP.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';TIP.style.top=(r.bottom+10+scrollY)+'px'};
+    b.onmouseleave=b.onblur=()=>{if(TIP)TIP.style.display='none'}})}
+document.addEventListener('click',()=>{if(TIP)TIP.style.display='none'},true);
+const mo=new MutationObserver(()=>document.querySelectorAll('.ppath:not([data-tb])').forEach(el=>{el.dataset.tb=1;bindTips(el)}));mo.observe(document.body,{childList:true,subtree:true});
 
 function groupHTML(g,i){const p=P();const filled=g.k.filter(k=>k==='rubrics'?(p.rubrics||[]).length:(p[k]||'').trim()).length;
   const body=g.k[0]==='rubrics'?rubricsHTML():`<div class="pgrid">${g.k.map(k=>fieldHTML(PF.find(f=>f[0]===k))).join('')}</div>`;
