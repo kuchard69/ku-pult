@@ -7,6 +7,7 @@ const KO_FOLDER='https://drive.google.com/drive/folders/1U-ENGxwE_adJUgwC3nKNFoW
 const SA='firebase-adminsdk-fbsvc@ku-pult.iam.gserviceaccount.com';
 FB.watch('pipe',l=>{PIPE=l;if(VIEW==='pipe')renderPipe()});
 let INV={};FB.watch('pipe_index',l=>{INV={};l.forEach(x=>INV[x._doc||x.id]=x);if(VIEW==='pipe')renderPipe()});
+const longD=d=>new Date(d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});const short=n=>String(n||'').replace(/\.(mp4|mov|m4v)$/i,'');
 const ago=s=>s?new Date(s).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 
 window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el)return;
@@ -14,7 +15,8 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
   const mine=PIPE.filter(p=>p.client===CUR).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   const work=mine.filter(p=>!['done','dup','error','skip'].includes(p.stage)),done=mine.filter(p=>p.stage==='done'),bad=mine.filter(p=>['dup','error'].includes(p.stage)),skipped=mine.filter(p=>p.stage==='skip');
   const reels=(typeof LIVE!=='undefined'&&LIVE)?LIVE.filter(r=>(r.client||'ko')===CUR):[];
-  const plan=reels.filter(r=>r.status==='plan'),posted=reels.filter(r=>r.status==='posted'),toApprove=reels.filter(r=>r.auto&&!r.approved&&r.status==='plan');
+  const act=work.find(p=>p.stage!=='found');const today=new Date().toISOString().slice(0,10);
+  const plan=reels.filter(r=>r.status==='plan'),posted=reels.filter(r=>r.status==='posted'),toApprove=reels.filter(r=>r.auto&&!r.approved&&r.status==='plan');const nextD=plan.map(r=>r.date).filter(d=>d&&d>=today).sort()[0],late=plan.filter(r=>r.date&&r.date<today).length;
   el.innerHTML=`
   <div class="panel glass"><div class="ph"><div><h2>Конвейер роликов</h2><div class="sub">Монтажёр кладёт готовые ролики в папку на Google Диске. Мозг на Маке сам их находит, проверяет на повтор, расшифровывает, читает субтитры на ошибки, пишет название, обложку и подпись по промптам и ставит в сетку выкладки. На каждый ролик — задача «Утвердить» с обложкой</div></div></div>
    <div class="pipecfg">
@@ -29,17 +31,13 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
    </div></div>
 
   <div class="kpis">
-   <div class="kpi glass"><div class="k">В работе у конвейера</div><div class="v">${work.length}</div><div class="s">${work[0]?esc(work[0].stageText||''):'очередь пуста'}</div></div>
-   <div class="kpi glass clk" data-go="tasks"><div class="k">Ждут утверждения</div><div class="v">${toApprove.length}</div><div class="s">задачи «Утвердить»</div></div>
-   <div class="kpi glass clk" data-go="queue"><div class="k">В плане</div><div class="v">${plan.length}</div><div class="s">ближайший ${esc(plan.map(r=>r.date).sort()[0]?ruDate(plan.map(r=>r.date).sort()[0]):'—')}</div></div>
+   <div class="kpi glass"><div class="k">В очереди конвейера</div><div class="v">${work.length}</div><div class="s">${act?'сейчас: '+esc(short(act.name))+' — '+esc(act.stageText||''):work.length?'ждут, когда мост освободится':'очередь пуста'}</div></div>
+   <div class="kpi glass clk" data-go="tasks"><div class="k">Ждут утверждения</div><div class="v">${toApprove.length}</div><div class="s">задачи «Утвердить Б-…» в разделе «Задачи»</div></div>
+   <div class="kpi glass clk" data-go="queue"><div class="k">В плане</div><div class="v">${plan.length}</div><div class="s">${nextD?'ближайший '+esc(longD(nextD)):'—'}${late?` · <span class="pbad">просрочено ${late}</span>`:''}</div></div>
    <div class="kpi glass clk" data-go="queue"><div class="k">Выложено</div><div class="v">${posted.length}</div><div class="s">отмечается в Складе кнопкой «Выложил»</div></div>
   </div>
-
-  ${work.length?`<div class="panel glass"><h3>Сейчас обрабатывается</h3>${work.map(row).join('')}</div>`:''}
   ${bad.length?`<div class="panel glass"><h3>Нужен твой взгляд</h3>${bad.map(row).join('')}</div>`:''}
-  ${skipped.length?`<div class="panel glass"><h3>Пропущено</h3>${skipped.map(row).join('')}</div>`:''}
-  <div class="panel glass"><h3>Готово</h3>${done.map(row).join('')||'<p class="m">Пока ничего. Как только монтажёр положит новый ролик в папку, он появится здесь</p>'}</div>
-  ${invHTML(reels)}
+  ${invHTML(reels,mine,cfg)}
   <div class="panel glass"><h3>Как контролируется выкладка</h3><ol class="m pipehow">
    <li>Ролик прошёл конвейер — он в Складе со статусом «в плане», датой и временем, и в задачах «Утвердить Б-xxx» с мини-обложкой</li>
    <li>Утверждаешь в задаче или правишь обложку и подпись в карточке ролика</li>
@@ -51,23 +49,37 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
   const sc=el.querySelector('#pp_scan');if(sc)sc.onclick=async()=>{await FB.set('jobs/scan_'+Date.now(),{type:'scan',client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});cToast('Мозг проверяет папку')};
   const off=el.querySelector('#pp_off');if(off)off.onclick=()=>save({on:false});
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goView(b.dataset.go));
-  el.querySelectorAll('[data-preel]').forEach(b=>b.onclick=()=>{if(typeof openLive==='function'){goView('queue');openLive(b.dataset.preel)}});
+  el.querySelectorAll('[data-preel]').forEach(b=>b.onclick=e=>{if(e.target.closest('a'))return;if(typeof openLive==='function')openLive(b.dataset.preel)});
+  el.querySelectorAll('[data-of]').forEach(b=>b.onclick=()=>{OF=b.dataset.of;renderPipe()});
+  el.querySelectorAll('details[data-fold]').forEach(d=>d.ontoggle=()=>{d.open?OPEN.add(d.dataset.fold):OPEN.delete(d.dataset.fold)});
+  el.querySelectorAll('[data-ftog]').forEach(b=>b.onclick=async e=>{e.preventDefault();const n=b.dataset.ftog,exs=new Set(cfg.exclude||[]);exs.has(n)?exs.delete(n):exs.add(n);await save({exclude:[...exs]})});
   el.querySelectorAll('[data-pretry]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await FB.update('pipe/'+b.dataset.pretry,{stage:'found',stageText:'в очереди заново'});cToast('Поставил в очередь')});
 };
-// опись материала по съёмочным дням: что лежит в папке монтажёра и что из этого уже в Складе
-function invHTML(reels){const inv=INV[CUR];if(!inv||!inv.folders)return `<div class="panel glass"><h3>Материал по съёмочным дням</h3><p class="m">Опись появится после первой проверки папки монтажёра</p></div>`;
+// материал по папкам съёмочных дней: каждое видео с обложкой, ориентацией и статусом
+let OF='all';const OPEN=new Set();
+function invHTML(reels,mine,cfg){const inv=INV[CUR];if(!inv||!inv.folders)return `<div class="panel glass"><h3>Материал по съёмочным дням</h3><p class="m">Опись появится после первой проверки папки монтажёра</p></div>`;
   const byId={};reels.forEach(r=>{const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(m)byId[m[1]]=r});
-  const skipped=new Set(PIPE.filter(p=>p.client===CUR&&p.stage==='skip').map(p=>p.fid));
-  let tv=0,tin=0;const rows=inv.folders.map(f=>{const st={in:0,posted:0,plan:0,skip:0,raw:0,none:0};f.files.forEach(x=>{const r=byId[x.id];if(r){st.in++;st[r.status]=(st[r.status]||0)+1}else if(skipped.has(x.id))st.raw++;else st.none++});
-    const real=f.files.length-st.raw;tv+=real;tin+=st.in;const cov=real?Math.round(st.in*100/real):100;
-    return `<div class="invrow"><div class="invh"><b>${esc(f.name)}</b><span class="pnum ${cov===100?'ok':cov>=50?'':'bad'}">${cov}%</span></div>
-     <div class="invbar">${['posted','plan','skip','none'].map(k=>st[k]?`<i class="${k}" style="flex:${st[k]}"></i>`:'').join('')}</div>
-     <small>роликов ${real}: в Складе ${st.in} (выложено ${st.posted}, в плане ${st.plan}, не берём ${st.skip})${st.none?` · <span class="pbad">не разобрано ${st.none}</span>`:''}${st.raw?` · исходников пропущено ${st.raw}`:''}</small></div>`}).join('');
-  const noDrive=reels.filter(r=>!/\/d\//.test(r.drive||'')).length,cov=tv?Math.round(tin*100/tv):0;
-  return `<div class="panel glass"><div class="ph"><div><h3>Материал по съёмочным дням</h3><div class="sub">Папки монтажёра на Диске сверены со Складом. Опись от ${esc(ago(inv.at))}</div></div><span class="pnum invtot">${cov}%</span></div>
-   <p class="rformula">Оцифровано ${cov}% = ${tin} роликов, которые есть в Складе ÷ ${tv} роликов в папках монтажёра × 100. Исходники и длинные видео не считаются${noDrive?`. Ещё ${noDrive} роликов Склада без ссылки на Диск — их нет в описи`:''}</p>
-   <div class="invleg"><span><i class="posted"></i>выложено</span><span><i class="plan"></i>в плане</span><span><i class="skip"></i>не берём</span><span><i class="none"></i>не разобрано</span></div>
-   <div class="invlist">${rows}</div></div>`}
+  const pById={};mine.forEach(p=>pById[p.fid]=p);const ex=new Set(cfg.exclude||[]);
+  const ori=x=>x.w&&x.h?(x.w>x.h?'h':'v'):'v';
+  const stOf=x=>{const r=byId[x.id];if(r)return r.status==='posted'?['posted','выложен'+(r.postedDate&&/\d/.test(r.postedDate)?' '+r.postedDate:'')]:r.status==='plan'?['plan','в плане'+(r.date?' · '+longD(r.date):'')]:['skip','не берём'];
+    const p=pById[x.id];if(!p)return ['none','не разобран'];if(p.stage==='found')return ['queue','в очереди конвейера'];if(p.stage==='skip')return ['skip',p.stageText||'пропущен'];if(p.stage==='dup')return ['bad',p.stageText];if(p.stage==='error')return ['bad','ошибка, нажми «Обработать заново»'];if(p.stage==='done')return ['plan','готов'];return ['work',p.stageText||'обрабатывается']};
+  let tv=0,tin=0;const all=inv.folders.map(f=>({...f,files:f.files.filter(x=>OF==='all'||ori(x)===OF)})).filter(f=>f.files.length);
+  const rows=all.map(f=>{const c={posted:0,plan:0,skip:0,none:0,queue:0,work:0,bad:0};let v=0,h=0;f.files.forEach(x=>{c[stOf(x)[0]]++;ori(x)==='h'?h++:v++});
+    const real=f.files.filter(x=>!(pById[x.id]&&pById[x.id].stage==='skip')).length,inS=f.files.filter(x=>byId[x.id]).length;tv+=real;tin+=inS;const cov=real?Math.round(inS*100/real):100;
+    const off=ex.has(f.name);
+    return `<details class="invrow" data-fold="${esc(f.name)}" ${OPEN.has(f.name)?'open':''}><summary><div class="invh"><b>${esc(f.name)}</b><span class="pnum ${cov===100?'ok':cov>=50?'':'bad'}">${cov}%</span></div>
+     <div class="invbar">${[['posted',c.posted],['plan',c.plan],['work',c.work+c.queue],['skip',c.skip],['none',c.none+c.bad]].map(([k,n])=>n?`<i class="${k}" style="flex:${n}"></i>`:'').join('')}</div>
+     <small>${f.files.length} видео${h?` (вертикальных ${v}, горизонтальных ${h})`:''} · в Складе ${inS}: выложено ${c.posted}, в плане ${c.plan}, не берём ${c.skip}${c.queue+c.work?` · в конвейере ${c.queue+c.work}`:''}${c.none?` · <span class="pbad">не разобрано ${c.none}</span>`:''}${off?' · <span class="pbad">папка выключена из конвейера</span>':''}</small></summary>
+     <div class="invfiles">${f.files.map(x=>{const r=byId[x.id],p=pById[x.id],[k,t]=stOf(x),th=(r&&r.thumb)||(p&&p.thumb)||'';
+       return `<div class="invf${r?' clk':''}" ${r?`data-preel="${esc(r.key)}"`:''}>${th?`<img src="${esc(th)}" alt="" class="${ori(x)}">`:`<span class="invph ${ori(x)}"></span>`}
+        <div class="invft"><b>${r?esc(r.id+' · '+(r.name||String(r.about||'').slice(0,60))):esc(short(x.name))}</b><span class="ist ${k}">${esc(t)}</span><small>${ori(x)==='h'?'горизонтальное':'вертикальное'}${x.dur?' · '+x.dur+' с':''} · <a href="https://drive.google.com/file/d/${esc(x.id)}/view" target="_blank" rel="noopener">открыть на Диске</a></small></div></div>`}).join('')}</div>
+     ${isOwner()?`<button class="btn ghost invtog" type="button" data-ftog="${esc(f.name)}">${off?'Включить папку в конвейер':'Не брать эту папку в конвейер'}</button>`:''}</details>`}).join('');
+  const cov=tv?Math.round(tin*100/tv):0,noDrive=reels.filter(r=>!/\/d\//.test(r.drive||'')).length;
+  return `<div class="panel glass"><div class="ph"><div><h3>Материал по съёмочным дням</h3><div class="sub">Каждая папка монтажёра на Диске со всеми видео и их статусом. Опись от ${esc(ago(inv.at))}. Нажми на папку, чтобы раскрыть</div></div><span class="pnum invtot">${cov}%</span></div>
+   <p class="rformula">Оцифровано ${cov}% = ${tin} видео, которые есть в Складе ÷ ${tv} видео в папках × 100. Пропущенные конвейером (исходники, горизонтальные) не считаются${noDrive?`. Ещё ${noDrive} роликов Склада без ссылки на Диск — их нет в описи`:''}</p>
+   <div class="rtabs">${[['all','Все'],['v','Вертикальные'],['h','Горизонтальные']].map(([k,t])=>`<button type="button" data-of="${k}" class="${OF===k?'on':''}">${t}</button>`).join('')}</div>
+   <div class="invleg"><span><i class="posted"></i>выложено</span><span><i class="plan"></i>в плане</span><span><i class="work"></i>в конвейере</span><span><i class="skip"></i>не берём или пропущено</span><span><i class="none"></i>не разобрано</span></div>
+   <div class="invlist">${rows||'<p class="m">В этой выборке пусто</p>'}</div></div>`}
 function row(p){const i=STAGES.findIndex(s=>s[0]===p.stage),r=p.reel&&typeof LIVE!=='undefined'&&LIVE?LIVE.find(x=>x.key===p.reel):null,issues=(p.subs&&p.subs.issues)||[];
   return `<div class="piperow${r?' clk':''}" ${r?`data-preel="${esc(r.key)}"`:''}>
    ${r&&r.thumb?`<img src="${esc(r.thumb)}" alt="">`:'<span class="pipeph"></span>'}
