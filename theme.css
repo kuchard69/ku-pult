@@ -323,3 +323,4 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .ist{font-size:12px;font-weight:600}.ist.posted{color:var(--good)}.ist.plan{color:var(--accent)}.ist.work,.ist.queue{color:#4C8DFF}.ist.skip{color:var(--ink-3)}.ist.none,.ist.bad{color:var(--bad)}
 .invbar .work,.invleg .work{background:#4C8DFF}
 .invtog{margin-top:10px}
+.rtabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
