@@ -349,3 +349,4 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .fdet>summary:before{content:"";display:inline-block;width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(-45deg);margin:0 10px 2px 2px;transition:transform .15s}.fdet[open]>summary:before{transform:rotate(45deg)}
 .fdet .rlist,.fdet .fgrp{display:flex;flex-direction:column;gap:6px;margin-top:10px}.fgrp small{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
 .scbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fgrid>.fadd{display:flex;flex-direction:row;align-items:center;justify-content:space-between;height:auto;min-height:0;align-self:start;padding:18px 22px}.fadd>div{flex:1 1 320px}.fadd .btn{flex:none}.forig{align-self:flex-start;width:auto}
