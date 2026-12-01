@@ -93,8 +93,14 @@ function row(p){const i=STAGES.findIndex(s=>s[0]===p.stage),r=p.reel&&typeof LIV
 
 // карточка ролика: посмотреть видео прямо в пульте (плеер Google Диска, без скачивания)
 const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const r=(LIVE||[]).find(x=>x.key===key),d=document.getElementById('drawer');if(!r||!d)return;const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(!m)return;
-  const h=d.querySelector('.dhead');if(!h)return;h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Видео</h4><div class="lvplay" id="lv_play"><button class="btn ghost" type="button">Смотреть видео</button><small>Откроется плеер Google Диска. Видно тем, у кого есть доступ к папке монтажёра</small></div>${r.movedFrom?`<p class="m" style="margin-top:8px;color:var(--bad)">Перенесён с ${esc(r.movedFrom)}: дата прошла, «Выложил» не нажато. Перед выкладкой проверь профиль</p>`:''}</div>`);
+  const h=d.querySelector('.dhead');if(!h)return;
+  if(r.stats){const t=r.stats,f=n=>n==null?'—':Number(n).toLocaleString('ru-RU');const er=t.reach?((t.sv||0)+(t.sh||0))*1000/t.reach:0;
+    h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Статистика Instagram</h4><div class="lvst">${[['Просмотры',t.views],['Охват',t.reach],['Лайки',t.likes],['Комментарии',t.com],['Репосты',t.sh],['Сохранения',t.sv],['Подписки',t.fol],['Ср. просмотр, с',t.avg]].map(([k,v])=>`<div><b>${f(v)}</b><small>${k}</small></div>`).join('')}</div>
+     <p class="m" style="margin-top:6px">Вышел ${esc(r.postedAt?new Date(r.postedAt).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'}):r.postedDate||'')}${r.postCount>1?' · выходил '+r.postCount+' раза, показан лучший выход':''} · сохранения и репосты на 1000 охвата: ${er.toFixed(1)} · данные Meta Business Suite от ${esc(r.statsAt?new Date(r.statsAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):'')}</p></div>`)}
+  h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Видео</h4><div class="lvplay" id="lv_play"><button class="btn ghost" type="button">Смотреть видео</button><small>Откроется плеер Google Диска. Видно тем, у кого есть доступ к папке монтажёра</small></div>${r.movedFrom?`<p class="m" style="margin-top:8px;color:var(--bad)">Перенесён с ${esc(r.movedFrom)}: дата прошла, «Выложил» не нажато. Перед выкладкой проверь профиль</p>`:''}</div>`);
   d.querySelector('#lv_play button').onclick=()=>{d.querySelector('#lv_play').innerHTML=`<iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" allowfullscreen></iframe>`}};
-const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='pipe')renderPipe()};
+// плашка с датой статистики сверху страницы
+function statsPill(){const c=(typeof CL!=='undefined'&&CL[CUR])||{},s=c.statsSync;const el=document.querySelector('main>.top .pill');if(el&&s)el.textContent='Склад и очередь — живые · статистика Instagram на '+new Date(s.at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
+const rc=window.renderCRM;window.renderCRM=function(){rc();statsPill();if(VIEW==='pipe')renderPipe()};
 if(VIEW==='pipe')renderPipe();
 })();
