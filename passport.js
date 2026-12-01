@@ -84,14 +84,14 @@ window.renderPassport=function(){const el=document.getElementById('ppwrap');if(!
       await FB.add('docs',{client:CUR,kind:'passport',name:f.name,text:t.slice(0,700000),date:todayISO(),createdAt:new Date().toISOString()});cToast('Файл сохранён в материалы проекта')}catch(err){cToast(err.message||'Не получилось прочитать')}e.target.value=''};
   el.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='удалить?';return}await FB.del('docs/'+b.dataset.ddel);cToast('Удалено')});
   if(g('pr_add'))g('pr_add').onclick=()=>editRubric(-1);
-  el.querySelectorAll('.prrow').forEach(x=>{if(owner())x.onclick=()=>editRubric(+x.dataset.ri)});
+  el.querySelectorAll('.prrow').forEach(x=>x.onclick=()=>openRubric(+x.dataset.ri));
   el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>editField(b.dataset.pe));};
 
 function parseJSON(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1))}catch(_){return null}}
 async function save(upd){upd['passport.updatedAt']=new Date().toISOString();await FB.update('clients/'+CUR,upd)}
 
 function editField(k){const box=document.querySelector(`[data-pf="${k}"]`);if(!box||box.querySelector('textarea'))return;EDITING=true;const v=P()[k]||'';
-  box.querySelector('.pfv').innerHTML=`<textarea class="wide" rows="${Math.min(14,Math.max(4,v.split('\n').length+1))}">${esc(v)}</textarea><div class="addrow"><button class="btn" type="button" data-a="s">Сохранить</button><button class="btn ghost" type="button" data-a="c">Отмена</button></div>`;
+  box.querySelector('.pfv').innerHTML=`<textarea class="wide" rows="${Math.min(14,Math.max(4,v.split('\n').length+1))}">${esc(v)}</textarea><p class="m pfhint">Оформление пульт делает сам: каждый пункт с новой строки, «Тема: суть» — тема станет жирной, цифры и суммы подсветятся, «шаг → шаг → шаг» станет цепочкой</p><div class="addrow"><button class="btn" type="button" data-a="s">Сохранить</button><button class="btn ghost" type="button" data-a="c">Отмена</button></div>`;
   const ta=box.querySelector('textarea');ta.focus();
   box.querySelector('[data-a="s"]').onclick=async()=>{await save({['passport.'+k]:ta.value.trim()});EDITING=false;cToast('Сохранено');renderPassport()};
   box.querySelector('[data-a="c"]').onclick=()=>{EDITING=false;renderPassport()};}
@@ -103,6 +103,39 @@ function editRubric(i){const r=(P().rubrics||[]).slice(),x=i>=0?r[i]:{name:'',sh
   d.hidden=false;const g=y=>document.getElementById(y);g('dClose').onclick=closeCard;
   g('r_save').onclick=async()=>{const n={name:g('r_n').value.trim()||'Без названия',share:Math.max(0,Math.min(100,+g('r_s').value||0)),about:g('r_a').value.trim()};if(i>=0)r[i]=n;else r.push(n);await save({'passport.rubrics':r});closeCard();cToast('Сохранено')};
   if(g('r_del'))g('r_del').onclick=async()=>{if(g('r_del').dataset.sure){r.splice(i,1);await save({'passport.rubrics':r});closeCard()}else{g('r_del').dataset.sure=1;g('r_del').textContent='Точно удалить?'}};}
+
+// карточка рубрики: доля с формулой, план, критерии, все ролики рубрики с фильтром
+let RF='all';
+function openRubric(i,keepFilter){const r=P().rubrics||[],x=r[i];if(!x)return;if(!keepFilter)RF='all';const f=rubricFact();const d=document.getElementById('drawer');
+  const all=(typeof LIVE!=='undefined'&&LIVE?LIVE:[]).filter(v=>(v.client||'ko')===CUR&&v.rubric===x.name).sort((a,b)=>(b.num||0)-(a.num||0));
+  const cnt={all:all.length,posted:all.filter(v=>v.status==='posted').length,plan:all.filter(v=>v.status==='plan').length,skip:all.filter(v=>v.status==='skip').length};
+  const n=cnt.posted+cnt.plan,pct=f&&f.total?Math.round(n*100/f.total):0,plan=+x.share||0;
+  const list=RF==='all'?all:all.filter(v=>v.status===RF);
+  const st=v=>v.status==='posted'?'<span class="rst ok">выложен</span>':v.status==='plan'?`<span class="rst plan">в плане${v.date?' · '+esc(ruDate(v.date)):''}</span>`:'<span class="rst skip">не берём</span>';
+  d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="pill">Рубрика</span><h3 id="dTitle">${esc(x.name)}</h3><div class="sub">${esc(x.about||'')}</div></div><button class="close" type="button" id="dClose" aria-label="Закрыть">×</button></div>
+   <div class="sec"><h4>Доля в контенте</h4>
+    <div class="rkpi"><div><span class="pnum">${pct}%</span><small>по факту</small></div><div><span class="pnum ${plan?'':'muted'}">${plan?plan+'%':'—'}</span><small>план</small></div>${plan?`<div><span class="pnum ${Math.abs(pct-plan)>=5?(pct>plan?'bad':'mid'):''}">${pct-plan>0?'+':''}${pct-plan}%</span><small>разница</small></div>`:''}</div>
+    <p class="rformula">Как считается факт: ${n} ${n===1?'ролик':'роликов'} этой рубрики (выложенные ${cnt.posted} + в плане ${cnt.plan}) ÷ ${f?f.total:0} роликов Склада без «не берём» × 100 = ${pct}%</p>
+    ${owner()?`<div class="rplan"><label>План, % от всего контента<input id="rb_s" type="number" min="0" max="100" value="${plan}"></label><button class="btn ghost" type="button" id="rb_ss">Сохранить план</button></div><p class="m">Ноль значит, что план ещё не задан: в стратегии доли не указаны. Сумма планов всех рубрик должна быть 100%</p>`:''}</div>
+   <div class="sec"><h4>Что входит в рубрику</h4>${owner()?`<textarea id="rb_in" rows="3" class="wide" placeholder="Например: личный опыт Кости в бизнесе, ошибки, сделки, переговоры">${esc(x.include||'')}</textarea>`:`<p>${esc(x.include||'—')}</p>`}
+    <h4 style="margin-top:12px">Что не входит</h4>${owner()?`<textarea id="rb_ex" rows="2" class="wide" placeholder="Например: машины и одежда по уровню дохода — это «Образ жизни в ОАЭ»">${esc(x.exclude||'')}</textarea><button class="btn ghost" type="button" id="rb_cs" style="margin-top:8px">Сохранить критерии</button>`:`<p>${esc(x.exclude||'—')}</p>`}
+    <p class="m" style="margin-top:6px">По этим критериям мозг раскладывает новые ролики: читает расшифровку и ядро ролика и выбирает рубрику, к которой ролик подходит по смыслу</p></div>
+   <div class="sec"><h4>Ролики рубрики</h4>
+    <div class="rtabs">${[['all','Все'],['posted','Выложены'],['plan','В плане'],['skip','Не берём']].map(([k,t])=>`<button type="button" data-rf="${k}" class="${RF===k?'on':''}">${t} <b>${cnt[k]}</b></button>`).join('')}</div>
+    <div class="rlist">${list.map(v=>`<button type="button" class="rrow" data-rk="${esc(v.key)}">${v.thumb?`<img src="${esc(v.thumb)}" alt="">`:'<span class="rph"></span>'}<span class="rtx"><b>${esc(v.id)} · ${esc(v.name||String(v.about||v.core||'').slice(0,70))}</b>${st(v)}</span></button>`).join('')||'<p class="m">Здесь пока пусто</p>'}</div>
+    <p class="m" style="margin-top:8px">Просмотры и охваты по каждому ролику появятся, когда подключим Instagram через Мак: сейчас ролики Склада ещё не связаны с публикациями в статистике</p></div>
+   ${owner()?`<div class="sec"><button class="btn ghost" type="button" id="rb_ed">Переименовать или удалить рубрику</button></div>`:''}`;
+  d.hidden=false;const g=y=>document.getElementById(y);g('dClose').onclick=closeCard;
+  d.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{RF=b.dataset.rf;openRubric(i,true)});
+  d.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{if(typeof openLive==='function')openLive(b.dataset.rk)});
+  if(g('rb_ss'))g('rb_ss').onclick=async()=>{const rr=r.slice();rr[i]={...x,share:Math.max(0,Math.min(100,+g('rb_s').value||0))};await save({'passport.rubrics':rr});cToast('План сохранён');setTimeout(()=>openRubric(i,true),300)};
+  if(g('rb_cs'))g('rb_cs').onclick=async()=>{const rr=r.slice();rr[i]={...x,include:g('rb_in').value.trim(),exclude:g('rb_ex').value.trim()};await save({'passport.rubrics':rr});cToast('Критерии сохранены')};
+  if(g('rb_ed'))g('rb_ed').onclick=()=>editRubric(i)}
+
+// в карточке ролика можно сменить рубрику
+const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const v=(LIVE||[]).find(x=>x.key===key),d=document.getElementById('drawer'),r=P().rubrics||[];if(!v||!d||!r.length||!owner())return;
+  const h=d.querySelector('.dhead');if(!h)return;h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Рубрика</h4><select id="lv_rub" class="wide"><option value="">Без рубрики</option>${r.map(x=>`<option ${v.rubric===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`);
+  document.getElementById('lv_rub').onchange=async e=>{await FB.update('reels/'+key,{rubric:e.target.value});cToast('Рубрика сохранена')}};
 
 window.passportPreview=r=>preview(r);window.parsePassportJSON=t=>parseJSON(t);
 function preview(r){const p=P(),d=document.getElementById('drawer');

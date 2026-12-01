@@ -23,13 +23,19 @@ const hasStats=()=>typeof PROJ!=='undefined'&&!!PROJ[CUR];
 document.querySelectorAll('#nav [data-v]').forEach(b=>{b.innerHTML=svg(b.dataset.v)+'<span>'+esc(NAMES[b.dataset.v]||b.textContent)+'</span>'});
 
 // клиенты — как чаты: аватар, имя, ближайшая задача, счётчик
+const avHTML=c=>c.avatar?`<img src="${esc(c.avatar)}" alt="">`:esc(c.initials||(c.name||'').slice(0,2));window.avHTML=avHTML;
 function nextTask(id){const t=TASKS.filter(x=>x.client===id&&!x.done).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1)[0];return t?t.title:''}
 function clientRows(){const ids=Object.keys(CL).sort((a,b)=>(CL[a].order||99)-(CL[b].order||99));
   return ids.map(id=>{const c=CL[id],open=TASKS.filter(t=>t.client===id&&!t.done).length,sub=nextTask(id)||c.handle||'';
-    return `<button class="proj${id===CUR?' on':''}" type="button" data-p="${esc(id)}"><span class="av">${esc(c.initials||c.name.slice(0,2))}</span><span class="pn"><b>${esc(c.name)}</b><small>${esc(sub)}</small></span>${open?`<span class="bd">${open}</span>`:''}</button>`}).join('')}
+    return `<button class="proj${id===CUR?' on':''}" type="button" data-p="${esc(id)}"><span class="av">${avHTML(c)}</span><span class="pn"><b>${esc(c.name)}</b><small>${esc(sub)}</small></span>${open?`<span class="bd">${open}</span>`:''}</button>`}).join('')}
 window.renderSidebar=function(){const el=document.querySelector('.projects');
   el.innerHTML=clientRows()+(isOwner()?'<button class="proj" type="button" id="addClient"><span class="av">+</span><span class="pn"><b>Новый клиент</b></span></button>':'');
   const a=document.getElementById('addClient');if(a)a.onclick=()=>editClient(null);syncUI()};
+// список клиентов сворачивается, выбранный клиент виден всегда
+(function(){const side=document.querySelector('.side'),lbl=side&&side.querySelector('.projects')?.previousElementSibling;if(!lbl)return;
+  let col=false;try{col=localStorage.getItem('kp-clc')==='1'}catch(_){}side.classList.toggle('clc',col);
+  lbl.classList.add('lbltog');lbl.innerHTML='Клиенты<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';lbl.setAttribute('role','button');lbl.tabIndex=0;
+  lbl.onclick=()=>{col=!side.classList.contains('clc');side.classList.toggle('clc',col);try{localStorage.setItem('kp-clc',col?'1':'0')}catch(_){}}})();
 
 // телефон: верхняя строка, нижняя панель, шторка
 const main=document.querySelector('main');
@@ -48,7 +54,7 @@ document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-tv
   goView(v);scrollTo(0,0)};
 sheet.onclick=e=>{const p=e.target.closest('[data-p]'),s=e.target.closest('[data-sv]'),n=e.target.closest('[data-new]');
   if(p){setProject(p.dataset.p);closeSheet();scrollTo(0,0)}else if(s){goView(s.dataset.sv);closeSheet();scrollTo(0,0)}else if(n){closeSheet();editClient(null)}};
-function syncUI(){const c=CL[CUR]||{};document.getElementById('mav').textContent=c.initials||(c.name||'').slice(0,2);
+function syncUI(){const c=CL[CUR]||{};document.getElementById('mav').innerHTML=avHTML(c);
   document.getElementById('mname').textContent=c.name||'';renderTabs()}
 window.syncUI=syncUI;
 const g0=window.goView;window.goView=function(v){g0(v);syncUI()};
@@ -58,14 +64,20 @@ const s0=window.setProject;window.setProject=function(id){s0(id);syncUI()};
 const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('kp-theme',t)}catch(_){}
   document.querySelectorAll('.thm button').forEach(b=>b.classList.toggle('on',b.dataset.th===t));
-  const tb=document.getElementById('thb');if(tb)tb.innerHTML=t==='dark'?SUN:MOON;
+  ['thb','thfix'].forEach(i=>{const tb=document.getElementById(i);if(tb)tb.innerHTML=t==='dark'?SUN:MOON});
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#0C0C0E':'#F4F4F5'}
-document.querySelector('.brand').insertAdjacentHTML('afterend','<div class="thm" role="group" aria-label="Тема"><button type="button" data-th="dark">Тёмная</button><button type="button" data-th="light">Светлая</button></div>');
-document.querySelector('.thm').onclick=e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)};
+document.body.insertAdjacentHTML('beforeend','<button class="thfix" id="thfix" type="button" aria-label="Сменить тему"></button>');
+document.getElementById('thfix').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 document.getElementById('mcl').insertAdjacentHTML('afterend','<button class="thb" id="thb" type="button" aria-label="Сменить тему"></button>');
 document.getElementById('thb').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 setTheme(document.documentElement.dataset.theme||'dark');
 renderSidebar();
+const ec0=window.editClient;window.editClient=function(id){ec0(id);if(!id)return;const ctl=document.querySelector('#drawer .ctl');if(!ctl)return;const c=CL[id]||{};
+  ctl.insertAdjacentHTML('afterbegin',`<div class="avedit"><span class="av big">${avHTML(c)}</span><div><label class="btn ghost">Загрузить фото<input id="c_av" type="file" accept="image/*" hidden></label>${c.avatar?'<button class="btn ghost" type="button" id="c_avdel">Убрать</button>':''}<small>Квадратное фото, лицо по центру</small></div></div>`);
+  document.getElementById('c_av').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+    const k=Math.max(img.width,img.height)?160/Math.min(img.width,img.height):1,cv=document.createElement('canvas');cv.width=cv.height=160;const x=cv.getContext('2d');const w=img.width*k,h=img.height*k;x.drawImage(img,(160-w)/2,(160-h)/2,w,h);
+    await FB.update('clients/'+(c._doc||id),{avatar:cv.toDataURL('image/jpeg',.85)});cToast('Фото сохранено');editClient(id)};
+  const del=document.getElementById('c_avdel');if(del)del.onclick=async()=>{await FB.update('clients/'+(c._doc||id),{avatar:''});editClient(id)}};
 })();
 
 /* чтение файлов для «Встреч и заметок»: текст, субтитры, PDF, Word; аудио и видео — после подключения мозга */
