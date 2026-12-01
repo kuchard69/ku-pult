@@ -61,13 +61,13 @@ function invHTML(reels,mine,cfg){const inv=INV[CUR];if(!inv||!inv.folders)return
   const byId={};reels.forEach(r=>{const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(m)byId[m[1]]=r});
   const pById={};mine.forEach(p=>pById[p.fid]=p);const ex=new Set(cfg.exclude||[]);
   const ori=x=>x.w&&x.h?(x.w>x.h?'h':'v'):'v';
-  const stOf=x=>{const r=byId[x.id];if(r)return r.status==='posted'?['posted','выложен'+(r.postedDate&&/\d/.test(r.postedDate)?' '+r.postedDate:'')]:r.status==='plan'?['plan','в плане'+(r.date?' · '+longD(r.date):'')]:['skip','не берём'];
+  const stOf=x=>{const r=byId[x.id];if(r)return r.status==='posted'?['posted','выложен'+(r.postedDate&&/\d/.test(r.postedDate)?' '+r.postedDate:'')]:r.status==='plan'?(r.date&&r.date<new Date().toISOString().slice(0,10)?['bad','просрочен: план был '+longD(r.date)]:['plan','в плане · '+(r.date?longD(r.date)+(r.time?' '+r.time:''):'без даты')+(r.movedFrom?' · перенесён с '+longD(r.movedFrom.slice(0,10)):'')]):['skip','не берём'];
     const p=pById[x.id];if(!p)return ['none','не разобран'];if(p.stage==='found')return ['queue','в очереди конвейера'];if(p.stage==='skip')return ['skip',p.stageText||'пропущен'];if(p.stage==='dup')return ['bad',p.stageText];if(p.stage==='error')return ['bad','ошибка, нажми «Обработать заново»'];if(p.stage==='done')return ['plan','готов'];return ['work',p.stageText||'обрабатывается']};
   let tv=0,tin=0;const all=inv.folders.map(f=>({...f,files:f.files.filter(x=>OF==='all'||ori(x)===OF)})).filter(f=>f.files.length);
   const rows=all.map(f=>{const c={posted:0,plan:0,skip:0,none:0,queue:0,work:0,bad:0};let v=0,h=0;f.files.forEach(x=>{c[stOf(x)[0]]++;ori(x)==='h'?h++:v++});
     const real=f.files.filter(x=>!(pById[x.id]&&pById[x.id].stage==='skip')).length,inS=f.files.filter(x=>byId[x.id]).length;tv+=real;tin+=inS;const cov=real?Math.round(inS*100/real):100;
     const off=ex.has(f.name);
-    return `<details class="invrow" data-fold="${esc(f.name)}" ${OPEN.has(f.name)?'open':''}><summary><div class="invh"><b>${esc(f.name)}</b><span class="pnum ${cov===100?'ok':cov>=50?'':'bad'}">${cov}%</span></div>
+    return `<details class="invrow" data-fold="${esc(f.name)}" ${OPEN.has(f.name)?'open':''}><summary><div class="invh"><b>${esc(f.name)}</b><span class="invpct"><span class="pnum ${cov===100?'ok':cov>=50?'':'bad'}">${cov}%</span><em>в Складе</em></span></div>
      <div class="invbar">${[['posted',c.posted],['plan',c.plan],['work',c.work+c.queue],['skip',c.skip],['none',c.none+c.bad]].map(([k,n])=>n?`<i class="${k}" style="flex:${n}"></i>`:'').join('')}</div>
      <small>${f.files.length} видео${h?` (вертикальных ${v}, горизонтальных ${h})`:''} · в Складе ${inS}: выложено ${c.posted}, в плане ${c.plan}, не берём ${c.skip}${c.queue+c.work?` · в конвейере ${c.queue+c.work}`:''}${c.none?` · <span class="pbad">не разобрано ${c.none}</span>`:''}${off?' · <span class="pbad">папка выключена из конвейера</span>':''}</small></summary>
      <div class="invfiles">${f.files.map(x=>{const r=byId[x.id],p=pById[x.id],[k,t]=stOf(x),th=(r&&r.thumb)||(p&&p.thumb)||'';
@@ -76,7 +76,7 @@ function invHTML(reels,mine,cfg){const inv=INV[CUR];if(!inv||!inv.folders)return
      ${isOwner()?`<button class="btn ghost invtog" type="button" data-ftog="${esc(f.name)}">${off?'Включить папку в конвейер':'Не брать эту папку в конвейер'}</button>`:''}</details>`}).join('');
   const cov=tv?Math.round(tin*100/tv):0,noDrive=reels.filter(r=>!/\/d\//.test(r.drive||'')).length;
   return `<div class="panel glass"><div class="ph"><div><h3>Материал по съёмочным дням</h3><div class="sub">Каждая папка монтажёра на Диске со всеми видео и их статусом. Опись от ${esc(ago(inv.at))}. Нажми на папку, чтобы раскрыть</div></div><span class="pnum invtot">${cov}%</span></div>
-   <p class="rformula">Оцифровано ${cov}% = ${tin} видео, которые есть в Складе ÷ ${tv} видео в папках × 100. Пропущенные конвейером (исходники, горизонтальные) не считаются${noDrive?`. Ещё ${noDrive} роликов Склада без ссылки на Диск — их нет в описи`:''}</p>
+   <p class="rformula">Процент у папки — какая доля её видео уже заведена в Склад: у ролика есть номер Б-xxx, статус и дата. Это не про монтаж: в папке монтажёра лежит уже смонтированное. Всего оцифровано ${cov}% = ${tin} видео, которые есть в Складе ÷ ${tv} видео в папках × 100. Пропущенные конвейером (исходники, горизонтальные) не считаются${noDrive?`. Ещё ${noDrive} роликов Склада без ссылки на Диск — их нет в описи`:''}</p>
    <div class="rtabs">${[['all','Все'],['v','Вертикальные'],['h','Горизонтальные']].map(([k,t])=>`<button type="button" data-of="${k}" class="${OF===k?'on':''}">${t}</button>`).join('')}</div>
    <div class="invleg"><span><i class="posted"></i>выложено</span><span><i class="plan"></i>в плане</span><span><i class="work"></i>в конвейере</span><span><i class="skip"></i>не берём или пропущено</span><span><i class="none"></i>не разобрано</span></div>
    <div class="invlist">${rows||'<p class="m">В этой выборке пусто</p>'}</div></div>`}
@@ -91,6 +91,10 @@ function row(p){const i=STAGES.findIndex(s=>s[0]===p.stage),r=p.reel&&typeof LIV
    ${p.stage==='error'||p.stage==='dup'||p.stage==='skip'?`<button class="btn ghost" type="button" data-pretry="${esc(p._doc||p.id)}">Обработать заново</button>`:''}
   </div>`}
 
+// карточка ролика: посмотреть видео прямо в пульте (плеер Google Диска, без скачивания)
+const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const r=(LIVE||[]).find(x=>x.key===key),d=document.getElementById('drawer');if(!r||!d)return;const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(!m)return;
+  const h=d.querySelector('.dhead');if(!h)return;h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Видео</h4><div class="lvplay" id="lv_play"><button class="btn ghost" type="button">Смотреть видео</button><small>Откроется плеер Google Диска. Видно тем, у кого есть доступ к папке монтажёра</small></div>${r.movedFrom?`<p class="m" style="margin-top:8px;color:var(--bad)">Перенесён с ${esc(r.movedFrom)}: дата прошла, «Выложил» не нажато. Перед выкладкой проверь профиль</p>`:''}</div>`);
+  d.querySelector('#lv_play button').onclick=()=>{d.querySelector('#lv_play').innerHTML=`<iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" allowfullscreen></iframe>`}};
 const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='pipe')renderPipe()};
 if(VIEW==='pipe')renderPipe();
 })();

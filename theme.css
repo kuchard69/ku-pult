@@ -332,3 +332,6 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .sck .col.drop{outline:2px dashed var(--accent);outline-offset:-4px}
 .schint{margin:10px 2px 0;font-size:13px}
 .scfoot{margin:14px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.5}.scfoot a{color:var(--ink-2);text-decoration:underline}
+.invpct{display:flex;align-items:baseline;gap:6px}.invpct em{font-style:normal;font-size:12px;color:var(--ink-3)}
+.lvplay{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.lvplay small{font-size:12px;color:var(--ink-3)}
+.lvplay iframe{width:min(100%,320px);aspect-ratio:9/16;border:0;border-radius:14px;background:#000}
