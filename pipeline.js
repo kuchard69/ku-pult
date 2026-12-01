@@ -92,13 +92,34 @@ function row(p){const i=STAGES.findIndex(s=>s[0]===p.stage),r=p.reel&&typeof LIV
   </div>`}
 
 // карточка ролика: посмотреть видео прямо в пульте (плеер Google Диска, без скачивания)
-const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const r=(LIVE||[]).find(x=>x.key===key),d=document.getElementById('drawer');if(!r||!d)return;const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(!m)return;
+const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const r=(LIVE||[]).find(x=>x.key===key),d=document.getElementById('drawer');if(!r||!d)return;
+  if(isOwner()){const hh=d.querySelector('.dhead');if(hh&&!d.querySelector('#lv_edit'))hh.insertAdjacentHTML('afterend','<div class="sec"><button class="btn ghost" type="button" id="lv_edit">Изменить ролик: название, дату, тип, обложку, подпись</button></div>');const eb=d.querySelector('#lv_edit');if(eb)eb.onclick=()=>editReel(key)}const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(!m)return;
   const h=d.querySelector('.dhead');if(!h)return;
   if(r.stats){const t=r.stats,f=n=>n==null?'—':Number(n).toLocaleString('ru-RU');const er=t.reach?((t.sv||0)+(t.sh||0))*1000/t.reach:0;
     h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Статистика Instagram</h4><div class="lvst">${[['Просмотры',t.views],['Охват',t.reach],['Лайки',t.likes],['Комментарии',t.com],['Репосты',t.sh],['Сохранения',t.sv],['Подписки',t.fol],['Ср. просмотр, с',t.avg]].map(([k,v])=>`<div><b>${f(v)}</b><small>${k}</small></div>`).join('')}</div>
      <p class="m" style="margin-top:6px">Вышел ${esc(r.postedAt?new Date(r.postedAt).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'}):r.postedDate||'')}${r.postCount>1?' · выходил '+r.postCount+' раза, показан лучший выход':''} · сохранения и репосты на 1000 охвата: ${er.toFixed(1)} · данные Meta Business Suite от ${esc(r.statsAt?new Date(r.statsAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):'')}</p></div>`)}
   h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Видео</h4><div class="lvplay" id="lv_play"><button class="btn ghost" type="button">Смотреть видео</button><small>Откроется плеер Google Диска. Видно тем, у кого есть доступ к папке монтажёра</small></div>${r.movedFrom?`<p class="m" style="margin-top:8px;color:var(--bad)">Перенесён с ${esc(r.movedFrom)}: дата прошла, «Выложил» не нажато. Перед выкладкой проверь профиль</p>`:''}</div>`);
   d.querySelector('#lv_play button').onclick=()=>{d.querySelector('#lv_play').innerHTML=`<iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" allowfullscreen></iframe>`}};
+// правка ролика: всё, что видно в карточке, можно поменять
+function editReel(key){const r=(LIVE||[]).find(x=>x.key===key);if(!r)return;const d=document.getElementById('drawer');const rub=((CL[CUR]||{}).passport||{}).rubrics||[];
+  const fl=[...new Set(LIVE.map(x=>x.format).filter(Boolean))];
+  d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><h3 id="dTitle">${esc(r.id)} — правка</h3></div><button class="close" type="button" id="dClose">×</button></div>
+   <div class="ctl"><label>Название<input id="e_n" value="${esc(r.name||'')}"></label>
+    <div class="grid2" style="gap:10px"><label>Статус<select id="e_s">${[['plan','в плане'],['posted','выложен'],['skip','не берём']].map(([k,t])=>`<option value="${k}" ${r.status===k?'selected':''}>${t}</option>`).join('')}</select></label>
+     <label>Тип<select id="e_t">${['Основной','Пробный'].map(x=>`<option ${r.type===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
+    <div class="grid2" style="gap:10px"><label>Дата выкладки<input id="e_d" type="date" value="${esc(r.date||'')}"></label><label>Время (Дубай)<input id="e_tm" type="time" value="${esc(r.time||'')}"></label></div>
+    <div class="grid2" style="gap:10px"><label>Рубрика<select id="e_r"><option value="">Без рубрики</option>${rub.map(x=>`<option ${r.rubric===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+     <label>Формат<input id="e_f" list="e_fl" value="${esc(r.format||'')}"><datalist id="e_fl">${fl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label></div>
+    <label>Текст на обложке<textarea id="e_l" rows="2">${esc([r.w,r.l].filter(Boolean).join(' '))}</textarea></label>
+    <label>Подпись<textarea id="e_c" rows="6">${esc(r.cap||'')}</textarea></label>
+    <label>О чём ролик<textarea id="e_core" rows="3">${esc(r.core||r.about||'')}</textarea></label>
+    <label>Пометки<textarea id="e_note" rows="2">${esc(r.note||'')}</textarea></label>
+    <div style="display:flex;gap:8px"><button class="btn" type="button" id="e_save">Сохранить</button><button class="btn ghost" type="button" id="e_back">Отмена</button></div></div>`;
+  d.hidden=false;const g=x=>document.getElementById(x);g('dClose').onclick=closeCard;g('e_back').onclick=()=>openLive(key);
+  g('e_save').onclick=async()=>{const st=g('e_s').value;const upd={name:g('e_n').value.trim(),status:st,type:g('e_t').value,date:g('e_d').value,time:g('e_tm').value,rubric:g('e_r').value,format:g('e_f').value.trim(),w:'',l:g('e_l').value.trim(),cap:g('e_c').value,core:g('e_core').value.trim(),note:g('e_note').value.trim()};
+    if(st==='posted'&&r.status!=='posted')upd.postedAt=new Date().toISOString();if(upd.date!==r.date)upd.movedFrom='';
+    await FB.update('reels/'+key,upd);cToast('Ролик сохранён');setTimeout(()=>openLive(key),300)}}
+
 // плашка с датой статистики сверху страницы
 function statsPill(){const c=(typeof CL!=='undefined'&&CL[CUR])||{},s=c.statsSync;const el=document.querySelector('main>.top .pill');if(el&&s)el.textContent='Склад и очередь — живые · статистика Instagram на '+new Date(s.at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
 const rc=window.renderCRM;window.renderCRM=function(){rc();statsPill();if(VIEW==='pipe')renderPipe()};

@@ -350,3 +350,11 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .fdet .rlist,.fdet .fgrp{display:flex;flex-direction:column;gap:6px;margin-top:10px}.fgrp small{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
 .scbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .fgrid>.fadd{display:flex;flex-direction:row;align-items:center;justify-content:space-between;height:auto;min-height:0;align-self:start;padding:18px 22px}.fadd>div{flex:1 1 320px}.fadd .btn{flex:none}.forig{align-self:flex-start;width:auto}
+/* редактирование всего, что видно */
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fchip{appearance:none;border:1px solid var(--hair);background:var(--soft);color:var(--ink);border-radius:99px;padding:5px 12px;font:600 12.5px var(--f-ui);cursor:pointer}.fchip:hover{border-color:var(--accent)}
+.fedit{cursor:text}.fedit:hover{text-decoration:underline dotted;text-underline-offset:4px}
+.fsech{display:flex;justify-content:space-between;align-items:center;gap:8px}.fsech h4{margin-bottom:8px}
+.fsea{display:flex;gap:8px;margin-top:8px}.fse{margin-top:4px}
+.fmk{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--soft)}.fmk h4{margin:0}.fmk label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink)}
+.fmkr{padding:8px 0;border-top:1px solid var(--hair)}.fmkr:first-of-type{border-top:0}.fmkr small{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}.fmkr small em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--mid);font-weight:600;margin-left:4px}.fmkr p{margin:3px 0 0;line-height:1.5}
