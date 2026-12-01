@@ -103,3 +103,9 @@ window.readAnyFile=async function(f){const n=(f.name||'').toLowerCase(),ext=n.sp
   if(ext==='html'||ext==='htm'){const d=new DOMParser().parseFromString(t,'text/html');return (d.body&&d.body.innerText||d.body.textContent||'').trim()}
   return t.trim()};
 })();
+
+// пульт сам подхватывает новую версию: при возвращении на вкладку и раз в 10 минут сверяет номер версии с сайтом
+(function(){const cur=([...document.scripts].map(s=>s.src).find(s=>/app\.js\?v=/.test(s))||'').match(/v=(\d+)/);if(!cur)return;
+  let busy=false;async function check(){if(busy)return;busy=true;try{const h=await (await fetch('/?check='+Date.now(),{cache:'no-store'})).text();const m=h.match(/app\.js\?v=(\d+)/);
+    if(m&&m[1]!==cur[1]){const d=document.getElementById('drawer');if(d&&!d.hidden&&d.contains(document.activeElement)){busy=false;return}location.reload()}}catch(_){}busy=false}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});setInterval(check,600000)})();
