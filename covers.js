@@ -59,7 +59,33 @@ async function panel(key){const sec=[...document.querySelectorAll('#drawer .sec'
   if(g('cvdl')){const file=dataFile(c.data,(r.id||key)+' обложка.jpg');g('cvdl').onclick=()=>saveFile(file,c.data)}
   if(busy&&!timer)setTimeout(()=>panel(key),5000);
 }
+/* Видео в Фото с iPhone: ролик качается прямо с Google Диска (пропуск на чтение выдаёт мост, он лежит в базе и виден только Роберту),
+   потом системное меню «Поделиться» → «Сохранить видео». Два нажатия: «Загрузить» и «Сохранить в Фото» —
+   Safari открывает меню только в момент касания, а 80–100 МБ за одно касание не скачать */
+function videoBox(key){const sec=[...document.querySelectorAll('#drawer .sec')].find(s=>(s.querySelector('h4')||{}).textContent==='Где видео');if(!sec)return;
+  const r=(window.LIVE_ALL||[]).find(x=>x.key===key)||{};const m=/\/d\/([\w-]{10,})/.exec(r.drive||'');
+  const box=document.createElement('div');box.className='vidbox';
+  if(!m){box.innerHTML='<p class="m">Ссылки на Google Диск у ролика нет — скачать на телефон нечего</p>';sec.append(box);return}
+  box.innerHTML='<button class="btn" type="button" id="vdgo">Загрузить видео на телефон</button><p class="m" id="vdst"></p>';sec.prepend(box);sec.prepend(sec.querySelector('h4'));
+  let file=null;const b=box.querySelector('#vdgo'),st=box.querySelector('#vdst');
+  b.onclick=async()=>{
+    if(file){if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(e=>{if(e&&e.name!=='AbortError')st.textContent='Меню не открылось: '+e.message})}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove()}return}
+    b.disabled=true;st.textContent='Подключаюсь к Диску…';
+    try{const t=await FB.get('secrets/drive');if(!t||!t.token||Date.parse(t.exp)<Date.now()+60000)throw new Error('мост на Маке не выдал пропуск на Диск — проверь, что Мак включён');
+      const H={Authorization:'Bearer '+t.token},base='https://www.googleapis.com/drive/v3/files/'+m[1];
+      const meta=await (await fetch(base+'?fields=name,size,videoMediaMetadata&supportsAllDrives=true',{headers:H})).json();
+      if(meta.error)throw new Error(meta.error.code===404?'у моста нет доступа к этому файлу на Диске':meta.error.message);
+      const vm=meta.videoMediaMetadata||{},total=+meta.size||0;
+      const res=await fetch(base+'?alt=media&supportsAllDrives=true',{headers:H});if(!res.ok)throw new Error('Диск ответил '+res.status);
+      const rd=res.body.getReader(),parts=[];let got=0;
+      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;st.textContent=`Загружаю ${Math.round(got/1048576)} из ${Math.round(total/1048576)} МБ`}
+      file=new File(parts,(r.id||'ролик')+'.mp4',{type:'video/mp4'});
+      const okSize=vm.width===1080&&vm.height===1920;
+      st.textContent=(okSize?'Загружено, 1080×1920. ':vm.width?`Внимание: ролик ${vm.width}×${vm.height}, а для Instagram нужен 1080×1920. `:'')+'Нажми ещё раз и выбери «Сохранить видео»';
+      b.textContent='Сохранить в Фото';b.disabled=false;b.classList.add('ready')}
+    catch(e){st.textContent='Не загрузилось: '+e.message;b.disabled=false}}}
 const ol=window.openLive;
-if(ol)window.openLive=function(key){ol(key);panel(key)};
+if(ol)window.openLive=function(key){ol(key);panel(key);videoBox(key)};
 window.openCoverPanel=panel;
 })();

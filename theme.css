@@ -476,3 +476,7 @@ main>.top .pill{white-space:normal;max-width:100%;text-align:left;line-height:1.
 .captext,.m,.need,small{overflow-wrap:anywhere}
 /* 3) Safari на iPhone увеличивает страницу, если шрифт поля меньше 16 px, — отсюда тоже сдвиг вбок */
 @media (max-width:900px){input,textarea,select{font-size:16px!important}}
+.vidbox{display:grid;gap:6px;margin:6px 0 10px}
+.vidbox .btn{justify-self:start}
+.vidbox .btn.ready{background:var(--good,#3fb950);color:#fff}
+@media (max-width:560px){.vidbox .btn{justify-self:stretch;min-height:48px}}
