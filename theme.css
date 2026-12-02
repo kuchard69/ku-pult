@@ -433,3 +433,9 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .caltask::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ink-3);margin-right:5px;vertical-align:middle}
 .calnod{display:flex;flex-wrap:wrap;gap:6px}.calnod .calev{max-width:260px}
 @media (max-width:900px){.calday{min-height:72px;padding:3px}.calev{font-size:10.5px;padding:2px 4px}.calev span{display:none}.calgrid.week{grid-template-columns:minmax(0,1fr)}.calgrid.week .calwd{display:none}.calgrid.week .calday{min-height:auto;border-right:0}}
+.hlist{display:flex;flex-direction:column}.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--hair)}
+.hrow b{display:block;font-weight:600;font-size:14px}.hrow small{color:var(--ink-3);font-size:12.5px}.hrow.undone{opacity:.5}.hrow .btn{flex:0 0 auto;padding:6px 12px;font-size:13px}
+.planprop p{margin:6px 0;line-height:1.5}.ptab{display:flex;flex-direction:column;max-height:50vh;overflow:auto;margin-top:8px}
+.prow{display:grid;grid-template-columns:minmax(0,1.3fr) 150px minmax(0,2fr);gap:12px;padding:8px 0;border-top:1px solid var(--hair);font-size:13.5px;align-items:baseline}
+.prow small{color:var(--ink-3)}.prow.mv{background:var(--accent-soft)}
+@media (max-width:900px){.prow{grid-template-columns:minmax(0,1fr)}}
