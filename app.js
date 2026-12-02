@@ -76,14 +76,31 @@ function dbBanner() {
   b.textContent = quota ? 'База Firebase исчерпала дневной бесплатный лимит. Твои правки сохраняются в браузере и уйдут в базу сами, когда лимит обновится (в 12:00 по Дубаю). Пульт переподключится сам'
                         : 'Нет связи с базой. Правки сохраняются в браузере и уйдут сами, пульт переподключится';
 }
-function watch(c, cb, since) {
-  let delay = 20000;
+function watch(c, cb, since, filters) {
+  // filters — список условий [[поле, '==', значение], …]: пульт берёт из базы только нужное (клиента, план), а не всю коллекцию.
+  // Каждый взятый документ — чтение из дневного лимита базы, поэтому чем уже запрос, тем дольше хватает лимита
+  let delay = 20000, un = null, dead = false;
+  const key = c + (filters ? JSON.stringify(filters) : '');
   const sub = () => {
-    const ref = since ? query(collection(db, c), where(since[0], '>=', new Date(Date.now() - since[1]).toISOString())) : collection(db, c);
-    const un = onSnapshot(ref, { includeMetadataChanges: false }, s => { delay = 20000; if (WERR[c]) { delete WERR[c]; dbBanner(); } cb(s.docs.map(d => ({ id: d.id, ...d.data(), _doc: d.id }))); },
-      e => { console.warn(c, e.code); WERR[c] = e.code; dbBanner(); try { un(); } catch (_) {} setTimeout(sub, delay); delay = Math.min(delay * 2, 600000); });
+    if (dead) return;
+    const conds = [];
+    if (since) conds.push(where(since[0], '>=', new Date(Date.now() - since[1]).toISOString()));
+    (filters || []).forEach(f => conds.push(where(f[0], f[1], f[2])));
+    const ref = conds.length ? query(collection(db, c), ...conds) : collection(db, c);
+    un = onSnapshot(ref, { includeMetadataChanges: false }, s => { delay = 20000; if (WERR[key]) { delete WERR[key]; dbBanner(); } cb(s.docs.map(d => ({ id: d.id, ...d.data(), _doc: d.id }))); },
+      e => { console.warn(c, e.code); WERR[key] = e.code; dbBanner(); try { un(); } catch (_) {} setTimeout(sub, delay); delay = Math.min(delay * 2, 600000); });
   };
   sub();
+  return () => { dead = true; try { un && un(); } catch (_) {} if (WERR[key]) { delete WERR[key]; dbBanner(); } };
+}
+// подписка на один документ (сводки вроде pstats/ko: вся статистика публикаций клиента одним чтением)
+function watchDoc(p, cb) {
+  let delay = 20000, un = null, dead = false;
+  const sub = () => { if (dead) return;
+    un = onSnapshot(doc(db, p), s => { delay = 20000; if (WERR[p]) { delete WERR[p]; dbBanner(); } cb(s.exists() ? s.data() : null); },
+      e => { console.warn(p, e.code); WERR[p] = e.code; dbBanner(); try { un(); } catch (_) {} setTimeout(sub, delay); delay = Math.min(delay * 2, 600000); }); };
+  sub();
+  return () => { dead = true; try { un && un(); } catch (_) {} };
 }
 
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.append(s); }); }
@@ -108,11 +125,12 @@ async function start(user) {
   }
   window.RAW = b.RAW; window.BLOG = b.BLOG; window.KO = b.KO;
   try { const ap = await FB.get('config/app'); window.__people = ap && ap.people; } catch (_) {}
-  await loadScript('pult.js?v=13'); FB.watch = watch; await loadScript('ui.js?v=13'); await loadScript('passport.js?v=14'); await loadScript('brain.js?v=7'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=10'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=5'); await loadScript('stats_live.js?v=5'); await loadScript('history.js?v=3'); await loadScript('calendar.js?v=5'); await loadScript('ux.js?v=2'); await loadScript('nav.js?v=4'); await loadScript('covers.js?v=4'); await loadScript('mobile.js?v=1'); await loadScript('today.js?v=3'); await loadScript('producer.js?v=1'); await loadScript('focus.js?v=1');
+  await loadScript('pult.js?v=14'); FB.watch = watch; FB.watchDoc = watchDoc; await loadScript('ui.js?v=13'); await loadScript('passport.js?v=14'); await loadScript('brain.js?v=7'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=10'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=5'); await loadScript('stats_live.js?v=6'); await loadScript('history.js?v=3'); await loadScript('calendar.js?v=5'); await loadScript('ux.js?v=2'); await loadScript('nav.js?v=4'); await loadScript('covers.js?v=4'); await loadScript('mobile.js?v=1'); await loadScript('today.js?v=4'); await loadScript('producer.js?v=1'); await loadScript('focus.js?v=1'); await loadScript('push.js?v=1');
   gate.hidden = true;
   if (window.__people) window.__crm.people(window.__people);
   watch('clients', window.__crm.clients); watch('tasks', window.__crm.tasks);
-  watch('notes', window.__crm.notes); watch('scripts', window.__crm.scripts); watch('reels', window.__crm.reels);
+  watch('notes', window.__crm.notes); watch('scripts', window.__crm.scripts);
+  if (window.__reelsSub) window.__reelsSub(); else watch('reels', window.__crm.reels);
 }
 
 document.getElementById('gbtn').onclick = async () => {

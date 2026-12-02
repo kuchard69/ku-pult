@@ -81,9 +81,13 @@ function bindAfter(box,post,p){const pid=post.id||post._doc;
   const ud=box.querySelector('[data-undec]');if(ud)ud.onclick=async()=>{await FB.update('posts/'+pid,{decision:null});cToast('Решение снято — выбери заново');post.decision=null;box.querySelector('.aftr').outerHTML=afterHTML(post);bindAfter(box,post,p)}}
 
 // карточка ролика в Кабине: разбор Claude, расшифровка, готовая подпись, ссылка на Instagram, рабочая кнопка «Создать задачу»
-const oc0=window.openCard;window.openCard=function(p,row){oc0(p,row);const d=document.getElementById('drawer');if(!d||!p)return;
-  const post=POSTS.find(x=>code(x.permalink)===p.code)||null;const a=post&&post.analysis;
-  const box=document.createElement('div');box.className='sec';
+const oc0=window.openCard;window.openCard=async function(p,row){oc0(p,row);const d=document.getElementById('drawer');if(!d||!p)return;const tok=window.__ocTok=(window.__ocTok||0)+1;
+  const sum=POSTS.find(x=>code(x.permalink)===p.code)||null;
+  // полные данные ролика (разбор, расшифровка, снимки по часам, скриншот) — одним чтением, только когда открыли карточку
+  let post=null;if(sum){try{const full=await FB.get('posts/'+sum.id);post=full?{...full,id:sum.id,_doc:sum.id}:sum}catch(_){post=sum}}
+  if(tok!==window.__ocTok||d.hidden||d.querySelector('[data-anl]'))return;
+  const a=post&&post.analysis;
+  const box=document.createElement('div');box.className='sec';box.dataset.anl='1';
   if(a){box.innerHTML=`<h4>Разбор Claude</h4><div class="anl">
      <p><b>${esc(a.topic||'')}</b> · <span class="pill ${a.verdict==='зашёл'?'v-good':a.verdict==='не зашёл'?'v-bad':'v-mid'}">${esc(a.verdict||'')}</span></p>
      <p>${esc(a.core||'')}</p><p><b>Почему так:</b> ${esc(a.why||'')}</p><p><b>Аудитория:</b> ${esc(a.audience||'')} <span class="m">(комментариев: ${a.comments??'—'})</span></p>
@@ -105,7 +109,8 @@ const oc0=window.openCard;window.openCard=function(p,row){oc0(p,row);const d=doc
   if(rb)rb.onclick=async()=>{await FB.add('tasks',{client:CUR,title:`Перезалить пробным: ${(p.cap||'ролик').slice(0,60)} (${p.date.slice(0,10)})`,who:'Роберт',due:'',done:false,checklist:[],labels:['idea'],notes:post&&post.permalink||'',createdAt:new Date().toISOString()});cToast('Задача «перезалить пробным» создана')}};
 
 // мост пишет публикации пачками — склеиваем частые обновления в одно
-let mt=null,seen1=false;FB.watch("posts",l=>{POSTS=l;clearTimeout(mt);mt=setTimeout(merge,seen1?1500:0);seen1=true});
+// вся статистика публикаций — одним документом pstats/ko (мост собирает сводку), а не сотнями документов posts
+let mt=null,seen1=false;FB.watchDoc('pstats/ko',d=>{POSTS=((d&&d.rows)||[]).map(r=>({...r,client:'ko',_doc:r.id}));clearTimeout(mt);mt=setTimeout(merge,seen1?1500:0);seen1=true});
 const rc=window.renderCRM;window.renderCRM=function(){rc();pill()};
 setInterval(pill,60000);
 })();

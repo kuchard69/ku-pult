@@ -30,7 +30,7 @@ function render(){const el=document.getElementById('tdwrap');if(!el)return;const
   const tl=tasks.filter(t=>t.due<T),tt=tasks.filter(t=>t.due===T),tn=tasks.filter(t=>t.due>T);
   const notes=((typeof NOTES!=='undefined'&&NOTES)||[]).filter(n=>n.date&&n.date>=T&&n.date<=plus(7)&&mine(n)).sort((a,b)=>a.date.localeCompare(b.date));
   const d=new Date(),wd=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d.getDay()];
-  el.innerHTML=`<div class="tdhead"><div><h2>${d.getDate()} ${['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]}, ${wd}</h2><p class="m">${now.length?`выложить ${now.length}`:'сегодня выкладки нет'}${late.length?` · просрочено роликов ${late.length}`:''}${tl.length?` · просрочено задач ${tl.length}`:''}${tt.length?` · задач на сегодня ${tt.length}`:''}</p></div>
+  el.innerHTML=`<div data-pushslot></div><div class="tdhead"><div><h2>${d.getDate()} ${['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]}, ${wd}</h2><p class="m">${now.length?`выложить ${now.length}`:'сегодня выкладки нет'}${late.length?` · просрочено роликов ${late.length}`:''}${tl.length?` · просрочено задач ${tl.length}`:''}${tt.length?` · задач на сегодня ${tt.length}`:''}</p></div>
     <div class="seg2"><button type="button" data-all="1" class="${ALL?'on':''}">Все клиенты</button><button type="button" data-all="0" class="${ALL?'':'on'}">${esc(cname(CUR))}</button></div></div>
    <div class="panel glass"><h3>Выложить сегодня <span class="cn">${now.length}</span></h3>${now.map(reelRow).join('')||'<p class="m">Ничего не запланировано</p>'}</div>
    ${late.length?`<div class="panel glass tdbad"><h3>Просрочено <span class="cn">${late.length}</span></h3><p class="m">Дата прошла, а «Выложил» не нажато. Если ролик вышел — Instagram отметит его сам в течение часа</p>${late.map(reelRow).join('')}</div>`:''}
@@ -40,6 +40,7 @@ function render(){const el=document.getElementById('tdwrap');if(!el)return;const
     ${tn.length?`<h4 class="tdsub">Ближайшие 3 дня</h4>${tn.map(taskRow).join('')}`:''}
     ${tasks.length?'':'<p class="m">Задач со сроком на ближайшие дни нет</p>'}</div>
    <div class="panel glass"><h3>Встречи на неделе <span class="cn">${notes.length}</span></h3>${notes.map(n=>`<button type="button" class="tdtt" data-nid="${esc(n.id)}"><span>${esc(n.title||'Встреча')}</span><small>${esc([dd(n.date),n.time,ALL?cname(n.client):''].filter(Boolean).join(' · '))}</small></button>`).join('')||'<p class="m">Встреч с датой нет. Дату встречи можно поставить в её карточке</p>'}</div>`;
+  if(window.__pushPaint)window.__pushPaint();
   el.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{ALL=b.dataset.all==='1';render()});
   el.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{const r=(LIVE_ALL||[]).find(x=>x.key===b.dataset.rk);if(r&&(r.client||'ko')!==CUR&&typeof setProject==='function')setProject(r.client||'ko');openLive(b.dataset.rk)});
   el.querySelectorAll('[data-tid]').forEach(b=>b.onclick=()=>openTask(b.dataset.tid));

@@ -342,7 +342,7 @@ function isOwner(){return window.FB&&FB.isOwner}
 /* --- переключение клиента --- */
 // Склад показывает ролики только выбранного клиента: у роликов без пометки клиента — Костя
 var LIVE_ALL=null;const mineReels=()=>LIVE_ALL?LIVE_ALL.filter(r=>(r.client||'ko')===CUR):null;
-function setProject(id){CUR=id;try{localStorage.setItem('kp-proj',id)}catch(_){}if(LIVE_ALL)LIVE=mineReels();
+function setProject(id){CUR=id;try{localStorage.setItem('kp-proj',id)}catch(_){}if(LIVE_ALL)LIVE=mineReels();if(RPLAN&&window.__reelsSub)window.__reelsSub();
   const hasStats=!!PROJ[id];
   if(hasStats) setProjectStats(id);
   document.querySelectorAll('.proj').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
@@ -557,5 +557,13 @@ window.__crm={clients:l=>{CL={};l.forEach(c=>CL[c.id]=c);if(!CL[CUR]&&!PROJ[CUR]
   notes:l=>{NOTES=l;renderCRM()},scripts:l=>{SCRIPTS=l;renderCRM()},people:p=>{if(p&&p.length)PEOPLE=p},
   reels:l=>{LIVE_ALL=l.map(r=>({...r,key:r._doc,frame:r.thumb,thumb:r.coverThumb||r.thumb}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview()}};
 
+// Склад грузится не целиком: ролики в плане всех клиентов (для «Сегодня» и календаря) + все ролики только открытого клиента.
+// Так при сотнях роликов у каждого клиента пульт не съедает дневной лимит базы
+let RQ={plan:[],mine:[]},RPLAN=null,RMINE=null,RCLI=null;
+function mergeReels(){const m={};RQ.plan.concat(RQ.mine).forEach(r=>{m[r._doc]=r});window.__crm.reels(Object.values(m))}
+window.__reelsSub=function(){
+  if(!RPLAN)RPLAN=FB.watch('reels',l=>{RQ.plan=l;mergeReels()},null,[['status','==','plan']]);
+  if(RCLI===CUR&&RMINE)return;if(RMINE)RMINE();RCLI=CUR;RQ.mine=[];
+  RMINE=FB.watch('reels',l=>{RQ.mine=l;mergeReels()},null,[['client','==',CUR]])};
 let start='ko';try{start=localStorage.getItem('kp-proj')||'ko'}catch(_){}
 setProjectStats('ko');setProject(start);goView('overview');

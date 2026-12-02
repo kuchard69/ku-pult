@@ -544,3 +544,6 @@ button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s 
 .calev.cursel,.caltask.cursel{outline:2px solid var(--accent,#F08A45);outline-offset:1px}
 .acttoast{display:flex;align-items:center;gap:12px;pointer-events:auto}
 .acttoast button{border:0;background:none;color:var(--accent,#F08A45);font:inherit;font-weight:700;cursor:pointer;padding:4px 2px;white-space:nowrap}
+.pushbox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent,#F08A45) 12%,transparent);margin-bottom:12px}
+.pushbox.on{background:var(--soft,rgba(127,127,127,.1))}
+.pushbox span{flex:1 1 220px;font-size:14px}
