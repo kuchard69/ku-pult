@@ -28,7 +28,7 @@ window.askBrain=async function(job,onDone){if(!isOwner()){cToast('Мозг за�
   await FB.set('jobs/'+id,{...job,client:job.client||CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});
   if(onDone)waiters[id]=onDone;if(!online())cToast('Мак не в сети — задача выполнится, когда он включится');return id};
 
-FB.watch('jobs',l=>{JOBS=l;window.__JOBS=l;for(const j of l){if(j.status==='done'&&!j.applied&&(j.type==='note'||j.type==='audio')&&j.note&&isOwner()&&!applying.has(j.id)){applying.add(j.id);delete waiters[j.id];FB.claim('jobs/'+j.id,'applied').then(ok=>{if(ok)applyNote(j.note,j.result||'')}).catch(()=>{});continue}const w=waiters[j.id];if(w&&(j.status==='done'||j.status==='error')){delete waiters[j.id];
+FB.scoped('jobs',l=>{JOBS=l;window.__JOBS=l;for(const j of l){if(j.status==='done'&&!j.applied&&(j.type==='note'||j.type==='audio')&&j.note&&isOwner()&&!applying.has(j.id)){applying.add(j.id);delete waiters[j.id];FB.claim('jobs/'+j.id,'applied').then(ok=>{if(ok)applyNote(j.note,j.result||'')}).catch(()=>{});continue}const w=waiters[j.id];if(w&&(j.status==='done'||j.status==='error')){delete waiters[j.id];
     if(j.status==='done')w(j.result||'',j);else cToast('Claude: '+(j.error||'ошибка'))}}
   document.querySelectorAll('[data-job]').forEach(el=>{const j=JOBS.find(x=>x.id===el.dataset.job);if(j)el.innerHTML=jobLine(j)});
   if(VIEW==='settings')renderBrainPanel()},['createdAt',3*864e5]);
@@ -90,17 +90,17 @@ const rp0=window.renderPassport;window.renderPassport=function(){rp0();const b=d
 // настройки: мозг и память
 let MEM=null;
 window.renderBrainPanel=function(){const el=document.getElementById('brainpanel');if(!el)return;if(el.contains(document.activeElement))return;
-  const last=JOBS.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,6);
+  const last=JOBS.filter(j=>!j.client||j.client===CUR).slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,6);
   el.innerHTML=`<div class="ph"><h2>Мозг</h2>${statusPill()}</div>
    <p class="m">Задачи из пульта сразу уходят Claude на твоём Маке. Он работает по библиотеке КЛОД (правила, фильтры, промпты) и паспорту клиента. Здесь — то, что мозг должен помнить сверх библиотеки.</p>
-   <label class="lbl" style="padding:0;margin:10px 0 4px;display:block">Память мозга</label>
-   <textarea id="br_mem" rows="10" class="wide" ${isOwner()?'':'readonly'} placeholder="Например: у Кости главное — клуб коллекционеров; в подписях для Champ Camp обращаемся на «вы»">${esc(MEM===null?'':MEM)}</textarea>
-   ${isOwner()?'<button class="btn" type="button" id="br_save">Сохранить память</button>':''}
+   ${isOwner()?`<label class="lbl" style="padding:0;margin:10px 0 4px;display:block">Память мозга</label>
+   <textarea id="br_mem" rows="10" class="wide" placeholder="Например: у Кости главное — клуб коллекционеров; в подписях для Champ Camp обращаемся на «вы»">${esc(MEM===null?'':MEM)}</textarea>
+   <button class="btn" type="button" id="br_save">Сохранить память</button>`:''}
    ${last.length?`<div class="lbl" style="padding:0;margin:14px 0 6px">Последние задачи</div>${last.map(j=>`<div class="nrow"><b>${esc({note:'Разбор встречи',audio:'Расшифровка и разбор',passport:'Паспорт'}[j.type]||j.type)} · ${esc((CL[j.client]||{}).name||'')}</b><small>${esc(j.createdAt?new Date(j.createdAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')} · ${jobLine(j).replace(/<[^>]+>/g,'')}</small></div>`).join('')}`:''}`;
   const s=document.getElementById('br_save');if(s)s.onclick=async()=>{MEM=document.getElementById('br_mem').value;await FB.set('config/brain',{text:MEM,updatedAt:new Date().toISOString()});cToast('Память сохранена')}};
 const rs0=window.renderSettings;window.renderSettings=function(){rs0();const el=document.getElementById('stwrap');if(!el)return;
   el.insertAdjacentHTML('afterbegin','<div class="panel glass" id="brainpanel" style="margin-bottom:20px"></div>');
-  if(MEM===null)FB.get('config/brain').then(d=>{MEM=(d&&d.text)||'';renderBrainPanel()}).catch(()=>{MEM='';renderBrainPanel()});renderBrainPanel()};
+  if(MEM===null&&isOwner())FB.get('config/brain').then(d=>{MEM=(d&&d.text)||'';renderBrainPanel()}).catch(()=>{MEM='';renderBrainPanel()});renderBrainPanel()};
 if(VIEW==='settings')renderSettings();
 })();
 

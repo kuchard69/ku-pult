@@ -5,8 +5,9 @@ TT2.pipe='Конвейер роликов';
 const STAGES=[['found','Найден'],['download','Скачан'],['check','Не повтор'],['transcribe','Расшифрован'],['subs','Субтитры проверены'],['design','Оформлен'],['plan','В плане'],['done','Готов']];
 const KO_FOLDER='https://drive.google.com/drive/folders/1U-ENGxwE_adJUgwC3nKNFoWCusJdzejn';
 const SA='firebase-adminsdk-fbsvc@ku-pult.iam.gserviceaccount.com';
-FB.watch('pipe',l=>{PIPE=l;if(VIEW==='pipe')renderPipe()});
-let INV={};FB.watch('pipe_index',l=>{INV={};l.forEach(x=>INV[x._doc||x.id]=x);if(VIEW==='pipe')renderPipe()});
+FB.scoped('pipe',l=>{PIPE=l;if(VIEW==='pipe')renderPipe()});
+let INV={};if(isOwner())FB.watch('pipe_index',l=>{INV={};l.forEach(x=>INV[x._doc||x.id]=x);if(VIEW==='pipe')renderPipe()});
+else (FB.allowed||[]).forEach(id=>FB.watchDoc('pipe_index/'+id,d=>{if(d)INV[id]=d;else delete INV[id];if(VIEW==='pipe')renderPipe()}));
 const longD=d=>new Date(d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});const short=n=>String(n||'').replace(/\.(mp4|mov|m4v)$/i,'');
 const ago=s=>s?new Date(s).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 

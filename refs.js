@@ -17,7 +17,7 @@ function setup(){if(document.getElementById('v-refs'))return;
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Конкуренты и референсы</span>';
   after?after.insertAdjacentElement('beforebegin',b):nav&&nav.append(b);b.onclick=()=>goView('refs');if(typeof TT2!=='undefined')TT2.refs='Конкуренты и референсы'}
 function watch(){if(WCC!==CUR){if(WC)WC();WCC=CUR;WC=FB.watch('competitors',l=>{COMP=l.sort((a,b)=>((b.stats||{}).followers||0)-((a.stats||{}).followers||0));if(VIEW==='refs')render()},null,[['client','==',CUR]])}
-  if(!WR)WR=FB.watch('refs',l=>{REFS=l.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));if(VIEW==='refs')render()})}
+  if(!WR)WR=FB.scoped('refs',l=>{REFS=l.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));if(VIEW==='refs')render()})}
 async function job(type,extra,st){if(!isOwner()){cToast('Запускать может только Роберт');return null}const jid=type+'_'+Date.now().toString(36);
   await FB.set('jobs/'+jid,{type,client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString(),...extra});if(st)st.textContent='в очереди';
   const t=setInterval(()=>{const j=(window.__JOBS||[]).find(x=>x.id===jid);if(!j||!st)return;st.textContent=j.status==='done'?j.result:j.status==='error'?'Ошибка: '+(j.error||''):(j.stage||'в очереди');
@@ -29,11 +29,11 @@ function compHTML(){const gold={};COMP.forEach(c=>((c.analysis||{}).golden||[]).
    <form class="addrow" id="rfcadd"><input id="rfcu" placeholder="@ник или ссылка на профиль Instagram"><button class="btn" type="submit">Разобрать</button></form><p class="m" id="rfcst"></p>
    ${COMP.length?`<div class="histt"><table><tr><th>Аккаунт</th><th>Подписчики</th><th>Медиана просмотров (20 роликов)</th><th>Публикаций в неделю</th><th>Доля Reels</th><th>Последняя</th></tr>${COMP.map(c=>{const s=c.stats||{};return `<tr class="clk" data-comp="${esc(c.id)}"><td><b>@${esc(c.username)}</b></td><td>${fmt(s.followers)}</td><td>${fmt(s.medViews20)}</td><td>${s.perWeek??'—'}</td><td>${s.reelsShare??'—'}%</td><td>${esc(s.lastPost||'')}</td></tr>`}).join('')}</table></div>`:'<p class="m">Пока никого. Начни с 3–5 аккаунтов, которых знает клиент, и 1–3 блогеров, на которых он хочет быть похож</p>'}
    ${Object.keys(gold).length?`<h3>Золотые темы ниши</h3><p class="m">Темы, которые набирают выше среднего у разных авторов. Чем больше авторов — тем надёжнее тема</p><div class="rfchips">${Object.entries(gold).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([g,n])=>`<span class="chip">${esc(g)}${n>1?` <b>×${n}</b>`:''}</span>`).join('')}</div>`:''}</div>`}
-function refsHTML(){const mine=REFS.filter(r=>!r.client||r.client===CUR||TAB==='refsAll');
+function refsHTML(){const mine=REFS.filter(r=>r.client===CUR);
   return `<div class="panel glass"><div class="ph"><h2>Референсы</h2><span class="cn">${mine.length}</span></div>
    <p class="m">Насмотренность: 20–30 роликов из разных аккаунтов, не больше 4–5 с одного. Главное — скорость набора: миллион за 3 месяца — идеально, за год — нормально</p>
    <form class="rfadd" id="rfradd"><input id="rfru" placeholder="Ссылка на ролик Instagram или файл на Google Диске"><input id="rfrn" placeholder="@ник автора (для Instagram)"><input id="rfrt" placeholder="Заметка: чем зацепил"><button class="btn" type="submit">Добавить и разобрать</button></form><p class="m" id="rfrst"></p>
-   <div class="seg2"><button type="button" data-rt="refs" class="${TAB!=='refsAll'?'on':''}">Для этого клиента</button><button type="button" data-rt="refsAll" class="${TAB==='refsAll'?'on':''}">Вся библиотека</button></div>
+   
    <div class="rflist">${mine.map(r=>{const a=r.analysis||{},s=r.stats||{};return `<button type="button" class="rfrow" data-ref="${esc(r.id)}"><span class="rfth">${r.thumb?`<img src="${esc(r.thumb)}" alt="">`:''}</span>
      <span><b>${esc(a.topic||r.note||r.url||'референс')}</b><small>${esc([r.username?'@'+r.username:'',s.views!=null?fmt(s.views)+' просм.':'',s.vpd?fmt(s.vpd)+' в день':'',a.hunt?'Хант '+a.hunt:'',r.error?'ошибка':!r.analysis?'разбирается…':''].filter(Boolean).join(' · '))}</small>
      <span class="rfchips">${CATS.filter(k=>(a.cats||{})[k]).slice(0,3).map(k=>`<span class="chip">${esc(k)}: ${esc(String(a.cats[k]).slice(0,40))}</span>`).join('')}</span></span></button>`}).join('')||'<p class="m">Пока пусто</p>'}</div></div>`}

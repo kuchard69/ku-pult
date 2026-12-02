@@ -34,7 +34,7 @@ function statsLbl(){const s=((CL[CUR]||{}).statsSync)||{};return s.at?new Date(s
 const owner=()=>isOwner();
 
 TT2.passport='Паспорт проекта';
-if(window.FB&&FB.watch)FB.watch('docs',l=>{DOCS=l;if(VIEW==='passport'&&!EDITING)renderPassport()});
+if(window.FB&&FB.watch)FB.scoped('docs',l=>{DOCS=l;if(VIEW==='passport'&&!EDITING)renderPassport()});
 
 function stageCounts(){const p=P(),sc=SCRIPTS.filter(s=>s.client===CUR),has=CUR==='ko'&&typeof LIVE!=='undefined'&&LIVE;
   const filled=PF.filter(([k])=>(p[k]||'').trim()).length;

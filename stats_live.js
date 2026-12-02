@@ -17,7 +17,7 @@ function merge(){if(typeof KO==='undefined'||!KO.pubs)return;
     else{KO.pubs.push(row);idx[c]=KO.pubs.length-1;added++}
     window.__thumbs=window.__thumbs||{};if(p.thumb)window.__thumbs[c]=p.thumb});
   KO.pubs.sort((a,b)=>a[0].localeCompare(b[0]));
-  PROJ.ko=buildKO();PROJ.ko.posts.forEach((p,i)=>{p.i=i;if(!p.img&&window.__thumbs[p.code])p.img=window.__thumbs[p.code]});
+  PROJ.ko=buildKO();PROJ.ko.posts.forEach((p,i)=>{p.i=i;const th=window.__thumbs||{};if(!p.img&&th[p.code])p.img=th[p.code]});
   // тихо перерисовываем таблицу: без закрытия открытой карточки и без сброса выбранной линзы и сортировки
   if(CUR==='ko'){P=PROJ.ko;try{renderLenses();renderRows();renderFormats()}catch(e){console.warn('кабина',e)}
     const d=document.getElementById('drawer'),t=d&&!d.hidden&&d.querySelector('#dTitle');if(t){const sel=document.querySelector('.lrow.sel');if(!sel){const same=[...document.querySelectorAll('#rows .lrow')].find(r=>r.querySelector('b')?.textContent===t.textContent);if(same)same.classList.add('sel')}}}
@@ -110,7 +110,7 @@ const oc0=window.openCard;window.openCard=async function(p,row){oc0(p,row);const
 
 // мост пишет публикации пачками — склеиваем частые обновления в одно
 // вся статистика публикаций — одним документом pstats/ko (мост собирает сводку), а не сотнями документов posts
-let mt=null,seen1=false;FB.watchDoc('pstats/ko',d=>{POSTS=((d&&d.rows)||[]).map(r=>({...r,client:'ko',_doc:r.id}));clearTimeout(mt);mt=setTimeout(merge,seen1?1500:0);seen1=true});
+let mt=null,seen1=false;if(FB.can('ko'))FB.watchDoc('pstats/ko',d=>{POSTS=((d&&d.rows)||[]).map(r=>({...r,client:'ko',_doc:r.id}));clearTimeout(mt);mt=setTimeout(merge,seen1?1500:0);seen1=true});
 const rc=window.renderCRM;window.renderCRM=function(){rc();pill()};
 setInterval(pill,60000);
 })();

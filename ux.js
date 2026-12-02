@@ -38,10 +38,12 @@ function index(){const out=[];const cls=typeof CL!=='undefined'?CL:{};
   Object.entries(cls).forEach(([id,c])=>out.push({k:'Клиент',t:c.name,s:c.handle||'',go:()=>setProject(id)}));
   Object.entries(NAMES).forEach(([v,t])=>out.push({k:'Раздел',t,s:(cls[CUR]||{}).name||'',go:()=>goView(v)}));
   const cn=id=>(cls[id]||{}).name||id;
-  (typeof TASKS!=='undefined'?TASKS:[]).forEach(t=>out.push({k:t.done?'Задача · сделана':'Задача',t:t.title,s:cn(t.client)+(t.due?' · '+t.due:''),body:t.notes||'',go:()=>{setProject(t.client);goView('tasks');openTask(t.id)}}));
-  (typeof NOTES!=='undefined'?NOTES:[]).forEach(n=>out.push({k:n.kind||'Заметка',t:n.title||'Без названия',s:cn(n.client)+(n.date?' · '+n.date:''),body:(n.summary||'').slice(0,4000),go:()=>{setProject(n.client);goView('notes');openNote(n.id)}}));
-  (typeof SCRIPTS!=='undefined'?SCRIPTS:[]).forEach(s=>out.push({k:'Сценарий',t:s.title||'Без названия',s:cn(s.client)+(s.format?' · '+s.format:''),body:(s.text||'').slice(0,4000),go:()=>{setProject(s.client);goView('scripts');openScript(s.id)}}));
-  ((typeof LIVE_ALL!=='undefined'&&LIVE_ALL)||[]).forEach(r=>out.push({k:'Ролик '+(r.id||''),t:r.name||r.about||'',s:cn(r.client||'ko')+(r.status==='posted'?' · выложен':r.date?' · в плане '+r.date:''),body:(r.cap||'')+' '+(r.transcript||'').slice(0,2000),go:()=>{setProject(r.client||'ko');if(typeof openLive==='function')openLive(r.key)}}));
+  // поиск идёт только по открытому клиенту: чужие задачи, встречи и ролики в выдачу не попадают
+  const my=x=>(x.client||'ko')===CUR;
+  (typeof TASKS!=='undefined'?TASKS:[]).filter(my).forEach(t=>out.push({k:t.done?'Задача · сделана':'Задача',t:t.title,s:cn(t.client)+(t.due?' · '+t.due:''),body:t.notes||'',go:()=>{setProject(t.client);goView('tasks');openTask(t.id)}}));
+  (typeof NOTES!=='undefined'?NOTES:[]).filter(my).forEach(n=>out.push({k:n.kind||'Заметка',t:n.title||'Без названия',s:cn(n.client)+(n.date?' · '+n.date:''),body:(n.summary||'').slice(0,4000),go:()=>{setProject(n.client);goView('notes');openNote(n.id)}}));
+  (typeof SCRIPTS!=='undefined'?SCRIPTS:[]).filter(my).forEach(s=>out.push({k:'Сценарий',t:s.title||'Без названия',s:cn(s.client)+(s.format?' · '+s.format:''),body:(s.text||'').slice(0,4000),go:()=>{setProject(s.client);goView('scripts');openScript(s.id)}}));
+  ((typeof LIVE_ALL!=='undefined'&&LIVE_ALL)||[]).filter(my).forEach(r=>out.push({k:'Ролик '+(r.id||''),t:r.name||r.about||'',s:cn(r.client||'ko')+(r.status==='posted'?' · выложен':r.date?' · в плане '+r.date:''),body:(r.cap||'')+' '+(r.transcript||'').slice(0,2000),go:()=>{setProject(r.client||'ko');if(typeof openLive==='function')openLive(r.key)}}));
   return out}
 const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е');
 function search(q){const w=norm(q).split(/\s+/).filter(Boolean);if(!w.length)return index().filter(x=>x.k==='Раздел'||x.k==='Клиент').slice(0,20);

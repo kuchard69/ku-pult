@@ -20,7 +20,9 @@ const gate = document.getElementById('gate'), gmsg = document.getElementById('gm
 const strip = o => { const r = { ...o }; if (r._doc) delete r._doc; else delete r.id; return r; };
 
 window.FB = {
-  isOwner: false, email: '', access: [],
+  isOwner: false, email: '', access: [], allowed: null,
+  // allowed — список клиентов, которые видит человек; у Роберта null = все клиенты
+  can: id => FB.isOwner || (FB.allowed || []).includes(id),
   set: (p, d) => setDoc(doc(db, p), strip(d)),
   update: (p, d) => updateDoc(doc(db, p), d),
   del: p => deleteDoc(doc(db, p)),
@@ -29,6 +31,7 @@ window.FB = {
   get: async p => { const s = await getDoc(doc(db, p)); return s.exists() ? s.data() : null; },
   signOut: () => signOut(auth).then(() => location.reload()),
   async exportAll() {
+    if (!FB.isOwner) return;
     const out = {};
     for (const c of ['clients', 'tasks', 'notes', 'scripts', 'reels', 'config']) {
       const s = await getDocs(collection(db, c)); out[c] = s.docs.map(d => ({ id: d.id, ...d.data(), _doc: d.id }));
@@ -57,10 +60,17 @@ window.FB = {
   }
 };
 
+// сводки статистики старых выгрузок: KO — Костя (клиент ko), RAW и BLOG — блог Роберта (клиент ku).
+// Участник команды грузит только сводки своих клиентов
+const BLOB_CLIENT = { KO: 'ko', RAW: 'ku', BLOG: 'ku' };
 async function loadBlobs() {
-  const s = await getDocs(collection(db, 'blobs'));
   const parts = {};
-  s.docs.forEach(d => { const x = d.data(); (parts[x.name] = parts[x.name] || [])[x.i] = x.s; });
+  const docs = [];
+  if (FB.isOwner) (await getDocs(collection(db, 'blobs'))).docs.forEach(d => docs.push(d));
+  else for (const [name, cid] of Object.entries(BLOB_CLIENT)) if (FB.can(cid)) {
+    try { (await getDocs(query(collection(db, 'blobs'), where('name', '==', name)))).docs.forEach(d => docs.push(d)); } catch (_) {}
+  }
+  docs.forEach(d => { const x = d.data(); (parts[x.name] = parts[x.name] || [])[x.i] = x.s; });
   const get = k => parts[k] ? JSON.parse(parts[k].join('')) : null;
   return { RAW: get('RAW'), BLOG: get('BLOG'), KO: get('KO') };
 }
@@ -103,34 +113,47 @@ function watchDoc(p, cb) {
   return () => { dead = true; try { un && un(); } catch (_) {} };
 }
 
+// подписка только на данные клиентов, открытых человеку. У Роберта — вся коллекция,
+// у участника команды — по отдельному запросу на каждого его клиента (так правила базы могут проверить запрос)
+function scoped(c, cb, since) {
+  if (FB.isOwner) return watch(c, cb, since);
+  // условие по дате здесь не ставим: запрос «клиент + дата» требует отдельного индекса базы; отбираем по дате уже в пульте
+  const fresh = l => since ? l.filter(x => (x[since[0]] || '') >= new Date(Date.now() - since[1]).toISOString()) : l;
+  const parts = {}, uns = (FB.allowed || []).map(cid => watch(c, l => { parts[cid] = fresh(l); cb([].concat(...Object.values(parts))); }, null, [['client', '==', cid]]));
+  if (!uns.length) cb([]);
+  return () => uns.forEach(u => u());
+}
+
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.append(s); }); }
 
 async function start(user) {
   const email = (user.email || '').toLowerCase();
   FB.email = email; FB.isOwner = OWNERS.includes(email);
-  let acc = null; try { acc = await FB.get('config/access'); } catch (_) {}
-  FB.access = (acc && acc.emails) || [];
-  if (!FB.isOwner && !FB.access.includes(email)) {
-    gmsg.textContent = 'У ' + email + ' нет доступа. Попроси Роберта добавить твою почту в настройках пульта.';
+  // доступ: Роберт видит всё; участник команды — только клиентов из members/{почта}.clients, которых ему открыл Роберт
+  if (FB.isOwner) { let acc = null; try { acc = await FB.get('config/access'); } catch (_) {} FB.access = (acc && acc.emails) || []; }
+  else { let m = null; try { m = await FB.get('members/' + email); } catch (_) {} FB.allowed = (m && m.clients) || []; }
+  if (!FB.isOwner && !FB.allowed.length) {
+    gmsg.textContent = 'У ' + email + ' нет доступа ни к одному клиенту. Попроси Роберта открыть доступ в настройках пульта.';
     document.getElementById('gbtn').textContent = 'Войти другим аккаунтом'; return;
   }
   document.getElementById('gbtn').hidden = true; gmsg.textContent = 'Загружаю данные…';
   const b = await loadBlobs();
-  if (!b.RAW || !b.KO) {
+  if (FB.isOwner && (!b.RAW || !b.KO)) {
     if (FB.isOwner) { document.getElementById('gbtn').hidden = true; gmsg.innerHTML = 'Ты вошёл как ' + email + '<br>База пока пустая: загрузи файл импорта<br><br><label class="btn" style="cursor:pointer">Выбрать файл импорта<input id="gimp" type="file" accept=".json" hidden></label>';
       document.getElementById('gimp').onchange = async e => { const f = e.target.files[0]; gmsg.textContent = 'Импортирую…';
         try { await FB.importAll(JSON.parse(await f.text()), m => gmsg.textContent = m); location.reload(); } catch (err) { gmsg.textContent = 'Ошибка: ' + err.message; } };
-    } else gmsg.textContent = 'Данные ещё не загружены. Напиши Роберту.';
+    }
     return;
   }
   window.RAW = b.RAW; window.BLOG = b.BLOG; window.KO = b.KO;
   try { const ap = await FB.get('config/app'); window.__people = ap && ap.people; } catch (_) {}
-  await loadScript('pult.js?v=14'); FB.watch = watch; FB.watchDoc = watchDoc; await loadScript('ui.js?v=16'); await loadScript('passport.js?v=14'); await loadScript('brain.js?v=7'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=10'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=5'); await loadScript('stats_live.js?v=6'); await loadScript('history.js?v=3'); await loadScript('calendar.js?v=5'); await loadScript('ux.js?v=2'); await loadScript('nav.js?v=4'); await loadScript('covers.js?v=5'); await loadScript('mobile.js?v=1'); await loadScript('today.js?v=4'); await loadScript('producer.js?v=1'); await loadScript('focus.js?v=1'); await loadScript('push.js?v=1'); await loadScript('carousels.js?v=1'); await loadScript('refs.js?v=1'); await loadScript('method.js?v=1'); await loadScript('unpack.js?v=1');
+  FB.watch = watch; FB.watchDoc = watchDoc; FB.scoped = scoped; await loadScript('pult.js?v=15'); await loadScript('ui.js?v=17'); await loadScript('passport.js?v=15'); await loadScript('brain.js?v=8'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=11'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=6'); await loadScript('stats_live.js?v=7'); await loadScript('history.js?v=4'); await loadScript('calendar.js?v=5'); await loadScript('ux.js?v=3'); await loadScript('nav.js?v=4'); await loadScript('covers.js?v=5'); await loadScript('mobile.js?v=1'); await loadScript('today.js?v=5'); await loadScript('producer.js?v=2'); await loadScript('focus.js?v=1'); await loadScript('push.js?v=1'); await loadScript('carousels.js?v=1'); await loadScript('refs.js?v=2'); await loadScript('method.js?v=2'); await loadScript('unpack.js?v=1');
   gate.hidden = true;
   if (window.__people) window.__crm.people(window.__people);
-  watch('clients', window.__crm.clients); watch('tasks', window.__crm.tasks);
-  watch('notes', window.__crm.notes); watch('scripts', window.__crm.scripts);
-  if (window.__reelsSub) window.__reelsSub(); else watch('reels', window.__crm.reels);
+  if (FB.isOwner) watch('clients', window.__crm.clients);
+  else { const cl = {}; FB.allowed.forEach(id => watchDoc('clients/' + id, d => { if (d) cl[id] = { id, ...d, _doc: id }; else delete cl[id]; window.__crm.clients(Object.values(cl)); })); }
+  scoped('tasks', window.__crm.tasks); scoped('notes', window.__crm.notes); scoped('scripts', window.__crm.scripts);
+  window.__reelsSub();
 }
 
 document.getElementById('gbtn').onclick = async () => {

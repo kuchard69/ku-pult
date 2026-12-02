@@ -98,5 +98,5 @@ function render(){const el=document.getElementById('rpwrap');if(!el)return;const
     cToast('Вопросы добавлены в повестку встречи');b.textContent='Добавлено'})}
 let WATCHED=false;
 setup();
-const gv=window.goView;window.goView=function(v){gv(v);if(v==='reports'){if(!WATCHED){WATCHED=true;FB.watch('reports',l=>{REP=l;if(VIEW==='reports')render()})}render()}};
+const gv=window.goView;window.goView=function(v){gv(v);if(v==='reports'){if(!WATCHED){WATCHED=true;FB.scoped('reports',l=>{REP=l;if(VIEW==='reports')render()})}render()}};
 })();

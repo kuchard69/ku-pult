@@ -33,14 +33,13 @@ async function undo(h){const before=h.before?JSON.parse(h.before):null;
 // раздел «История действий» в настройках
 let H=[],HF='client';
 // историю читаем только когда открыты настройки и только за 7 дней: каждая запись — чтение из дневного лимита базы
-let HW=false;function hwatch(){if(HW)return;HW=true;FB.watch('history',l=>{H=l.sort((a,b)=>(b.at||'').localeCompare(a.at||''));if(VIEW==='settings')panel()},['at',7*864e5])}
+let HW=false;function hwatch(){if(HW||!isOwner())return;HW=true;FB.watch('history',l=>{H=l.sort((a,b)=>(b.at||'').localeCompare(a.at||''));if(VIEW==='settings')panel()},['at',7*864e5])}
 const ago=s=>{const m=Math.round((Date.now()-Date.parse(s))/60000);return m<1?'только что':m<60?m+' мин назад':m<1440?Math.round(m/60)+' ч назад':new Date(s).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
 function panel(){hwatch();const wrap=document.getElementById('stwrap');if(!wrap)return;let p=document.getElementById('histpanel');
   if(!p){p=document.createElement('div');p.className='panel glass';p.id='histpanel';wrap.prepend(p)}
-  const list=H.filter(h=>HF==='all'||h.client===CUR).slice(0,150);
+  const list=H.filter(h=>h.client===CUR).slice(0,150);
   p.innerHTML=`<div class="ph"><h2>История действий</h2><span class="cn">${list.length}</span></div>
    <p class="m">Все изменения за 7 дней: из пульта и от моста на Маке. «Отменить» возвращает документ таким, каким он был до изменения. Правки одного документа в течение 2 минут склеены в одну запись</p>
-   <div class="seg2" style="margin:10px 0"><button type="button" data-hf="client" class="${HF==='client'?'on':''}">Этот клиент</button><button type="button" data-hf="all" class="${HF==='all'?'on':''}">Все клиенты</button></div>
    <div class="hlist">${list.map(h=>`<div class="hrow${h.undone?' undone':''}"><div><b>${esc(h.kind||'')} · ${esc(h.title||'')}</b><small>${esc(h.op==='del'?'удалено':h.op==='add'?'создано':'изменено: '+(h.what||''))} · ${esc(ago(h.at))} · ${esc((h.by||'').split('@')[0]||'мост')}${h.undone?' · отменено':''}</small></div>
      ${h.undone?'':`<button class="btn ghost" type="button" data-hu="${esc(h.id)}">Отменить</button>`}</div>`).join('')||'<p class="m">Пока пусто</p>'}</div>`;
   p.querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{HF=b.dataset.hf;panel()});

@@ -27,7 +27,7 @@ document.querySelectorAll('#nav [data-v]').forEach(b=>{b.innerHTML=svg(b.dataset
 const avHTML=c=>c.avatar?`<img src="${esc(c.avatar)}" alt="">`:esc(c.initials||(c.name||'').slice(0,2));window.avHTML=avHTML;
 function nextTask(id){const t=TASKS.filter(x=>x.client===id&&!x.done).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1)[0];return t?t.title:''}
 function clientRows(){const ids=Object.keys(CL).sort((a,b)=>(CL[a].order||99)-(CL[b].order||99));
-  return ids.map(id=>{const c=CL[id],open=TASKS.filter(t=>t.client===id&&!t.done).length,sub=nextTask(id)||c.handle||'';
+  return ids.map(id=>{const c=CL[id],open=TASKS.filter(t=>t.client===id&&!t.done).length,sub=(id===CUR&&nextTask(id))||c.handle||''; /* задачи видны только у открытого клиента, у остальных — ник */
     return `<button class="proj${id===CUR?' on':''}" type="button" data-p="${esc(id)}"><span class="av">${avHTML(c)}</span><span class="pn"><b>${esc(c.name)}</b><small>${esc(sub)}</small></span>${open?`<span class="bd">${open}</span>`:''}</button>`}).join('')}
 window.renderSidebar=function(){const el=document.querySelector('.projects');
   el.innerHTML=clientRows()+(isOwner()?'<button class="proj" type="button" id="addClient"><span class="av">+</span><span class="pn"><b>Новый клиент</b></span></button>':'');

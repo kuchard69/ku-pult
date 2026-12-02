@@ -5,7 +5,7 @@ let FMT=[];
 const ORIG={strategy:['из стратегии','good'],shoot:['родился на съёмке','wait'],other:['вне стратегии','none']};
 const MK=[['why','Зачем этот формат','Какую задачу проекта решает, почему именно сейчас'],['result','К чему приведёт','Что изменится через 1–3 месяца: охваты, подписчики, заявки, узнаваемость'],['viewer','Кто будет смотреть','Какая часть аудитории из паспорта и почему ей это интересно'],['payer','Кто будет платить','Кто из зрителей станет покупателем и за что'],['money','Как монетизируется','Какие продукты продаёт, куда ведёт призыв, сколько может принести'],['strategy','Как помогает стратегии','Какие цели, рубрики и воронки паспорта закрывает']];
 const SST={idea:'Идея',ready:'Готов к съёмке',shot:'Снят',edited:'Смонтирован',posted:'Выложен'};
-FB.watch('formats',l=>{FMT=l;if(VIEW==='formats')renderFormats();const d=document.getElementById('drawer');if(d&&!d.hidden&&d.dataset.fmt&&!(document.activeElement&&d.contains(document.activeElement)&&document.activeElement.matches('[contenteditable],textarea,input')))openFmtCard(d.dataset.fmt,true)});
+FB.scoped('formats',l=>{FMT=l;if(VIEW==='formats')renderFormats();const d=document.getElementById('drawer');if(d&&!d.hidden&&d.dataset.fmt&&!(document.activeElement&&d.contains(document.activeElement)&&document.activeElement.matches('[contenteditable],textarea,input')))openFmtCard(d.dataset.fmt,true)});
 const mine=()=>FMT.filter(f=>f.client===CUR);
 const byName=n=>mine().find(f=>(f.name||'').toLowerCase()===String(n||'').toLowerCase());
 const scriptsOf=n=>SCRIPTS.filter(s=>s.client===CUR&&s.format&&s.format.toLowerCase().includes(String(n).toLowerCase().replace(/[«»"]/g,'').slice(0,24)));

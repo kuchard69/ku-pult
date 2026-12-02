@@ -54,9 +54,10 @@ function buildKO(){
     src:'Данные: таблица Кости (Instagram API + Meta Business Suite), 194 опубликованных рилса и склад из 87 роликов. Нормы отдельно для основных и пробных.',
     stock:KO.bankItems};
 }
-const PROJ={ku:buildKU(),ko:buildKO()};
-PROJ.ku.posts.forEach((p,i)=>p.i=i);PROJ.ko.posts.forEach((p,i)=>p.i=i);
-const posts=PROJ.ku.posts; // для примеров в очереди и обложках
+// статистика клиента собирается, только если его сводка загружена (участник команды получает сводки только своих клиентов)
+const PROJ={};if(RAW&&BLOG)PROJ.ku=buildKU();if(KO&&KO.pubs)PROJ.ko=buildKO();
+Object.values(PROJ).forEach(P0=>P0.posts.forEach((p,i)=>p.i=i));
+const posts=(PROJ.ku||PROJ.ko||{posts:[]}).posts; // для примеров в очереди и обложках
 let P,L,SORT='lens',PERIOD=30,RATE=1;
 
 /* ===== общие элементы ===== */
@@ -253,7 +254,7 @@ function qToast(t){document.querySelectorAll('.qtoast').forEach(x=>x.remove());c
 function liveCard(r){const m=r.type==='Основной',img=(r.thumb||'');
   const st=r.status==='posted'?`<span class="need ok3">выложен ${esc(r.postedDate||'')}</span>`:late(r)?'<span class="need">просрочен</span>':`<span class="need ${m?'okm':'ok2'}">${esc(r.type)}</span>`;
   return `<button type="button" class="qi qb" data-r="${esc(r.key)}"><div class="cover">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:''}</div><div><span class="qid">${esc(r.id)}${r.date?' · '+esc(dRu(r.date))+' · '+esc(r.time):''}</span><b>${esc(r.name||r.about||'')}</b><small>${esc((r.w||'')+' '+(r.l||''))}</small>${st}${r.note?'<span class="need">есть пометка «Важно»</span>':''}</div></button>`}
-function renderQueue(){
+function renderQueue(){if(!P)return; /* у клиента без статистики (и у участника без доступа к блогам) кабины нет */
   const el=document.getElementById('qwrap');
   if(!P.stock){el.innerHTML='<div class="fnote glass"><h3>Склад @ku_chard ещё не заведён</h3><p class="m">Когда монтажёр начнёт сдавать ролики в папку на Диске, они появятся здесь со статусами.</p></div>';return}
   if(LIVE===null){el.innerHTML=`<div class="fnote glass"><h3>Загружаю склад…</h3><p class="m" id="qmsg">Подключаюсь к базе…</p></div>`;return}
@@ -342,7 +343,7 @@ function isOwner(){return window.FB&&FB.isOwner}
 /* --- переключение клиента --- */
 // Склад показывает ролики только выбранного клиента: у роликов без пометки клиента — Костя
 var LIVE_ALL=null;const mineReels=()=>LIVE_ALL?LIVE_ALL.filter(r=>(r.client||'ko')===CUR):null;
-function setProject(id){CUR=id;try{localStorage.setItem('kp-proj',id)}catch(_){}if(LIVE_ALL)LIVE=mineReels();if(RPLAN&&window.__reelsSub)window.__reelsSub();
+function setProject(id){if(window.FB&&FB.can&&!FB.can(id))return;CUR=id;try{localStorage.setItem('kp-proj',id)}catch(_){}if(LIVE_ALL)LIVE=mineReels();if(window.__reelsSub)window.__reelsSub();
   const hasStats=!!PROJ[id];
   if(hasStats) setProjectStats(id);
   document.querySelectorAll('.proj').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
@@ -350,7 +351,7 @@ function setProject(id){CUR=id;try{localStorage.setItem('kp-proj',id)}catch(_){}
   if(!hasStats&&STATS_VIEWS.includes(VIEW)) goView('overview');
   document.getElementById('srcNote').textContent=hasStats?P.src:'';
   renderCRM();setTitle();}
-function goView(v){VIEW=v;document.querySelectorAll('#nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+function goView(v){if(STATS_VIEWS.includes(v)&&!PROJ[CUR])v='overview';VIEW=v;document.querySelectorAll('#nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);closeCard();setTitle();renderCRM()}
 const TT2={overview:'Обзор',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',settings:'Настройки'};
 function setTitle(){const t=document.getElementById('title'),s=document.getElementById('subtitle');
@@ -364,7 +365,7 @@ function renderSidebar(){const el=document.querySelector('.projects');const ids=
   (isOwner()?'<button class="proj" type="button" id="addClient"><span class="av">+</span><span>Новый клиент</span></button>':'');
   const a=document.getElementById('addClient');if(a)a.onclick=()=>editClient(null);}
 function renderCRM(){renderSidebar();
-  if(VIEW==='overview')renderOverview();else if(VIEW==='tasks')renderTasks();else if(VIEW==='notes')renderNotes();else if(VIEW==='scripts')renderScripts();else if(VIEW==='settings')renderSettings();}
+  if(VIEW==='overview')renderOverview();else if(VIEW==='tasks')renderTasks();else if(VIEW==='notes')renderNotes();else if(VIEW==='scripts')renderScripts();else if(VIEW==='settings')renderSettings();else if(VIEW==='today'&&window.renderToday)renderToday();}
 
 /* --- обзор --- */
 function renderOverview(){const c=CL[CUR]||{name:clientName()},el=document.getElementById('ovwrap');
@@ -538,32 +539,48 @@ function openScript(id){const s=SCRIPTS.find(x=>x.id===id);if(!s)return;const d=
 
 /* --- настройки --- */
 function renderSettings(){const el=document.getElementById('stwrap');
-  el.innerHTML=`<div class="grid2"><div class="panel glass"><h2>Доступ команды</h2><p class="m">Почты Google, которым открыт пульт. Человек входит через свой Google-аккаунт.</p>
-    ${isOwner()?`<textarea id="st_em" rows="8" class="wide">${esc((FB.access||[]).join('\n'))}</textarea><button class="btn" type="button" id="st_save">Сохранить доступ</button>`:`<p class="m">${esc((FB.access||[]).join(', '))}</p>`}
+  el.innerHTML=`<div class="grid2"><div class="panel glass"><h2>Доступ команды</h2><p class="m">Человек входит через свой Google-аккаунт и видит только отмеченных клиентов: их задачи, встречи, сценарии, ролики и статистику. Чужих клиентов в его пульте нет совсем — база их не отдаёт.</p>
+    ${isOwner()?`<div id="st_mem">${membersHTML()}</div><div class="toolbar" style="margin-top:10px"><input id="st_new" placeholder="почта Google" style="flex:1"><button class="btn" type="button" id="st_add">Добавить</button></div>`:`<p class="m">Тебе открыты: ${esc((FB.allowed||[]).map(id=>(CL[id]||{}).name||id).join(', '))}</p>`}
     <h2 style="margin-top:18px">Люди для задач</h2><textarea id="st_pp" rows="4" class="wide">${esc(PEOPLE.join('\n'))}</textarea><button class="btn ghost" type="button" id="st_pps">Сохранить список</button></div>
-   <div class="panel glass"><h2>Копия данных</h2><p class="m">Скачай всё одним файлом: клиенты, задачи, встречи, сценарии, ролики. Claude по просьбе кладёт такую копию на Google Диск и GitHub.</p><button class="btn" type="button" id="st_exp">Скачать копию</button>
+   <div class="panel glass">${isOwner()?'<h2>Копия данных</h2><p class="m">Скачай всё одним файлом: клиенты, задачи, встречи, сценарии, ролики. Каждую ночь мост сам кладёт копию на Мак и в закрытый репозиторий GitHub.</p><button class="btn" type="button" id="st_exp">Скачать копию</button>':''}
     ${isOwner()?`<h2 style="margin-top:18px">Импорт</h2><p class="m">Загрузка файла, который готовит Claude</p><label class="btn ghost" style="cursor:pointer">Выбрать файл импорта<input id="st_imp" type="file" accept=".json" hidden></label><p class="m" id="st_msg"></p>`:''}
     <p class="mutednote" style="margin-top:14px">Вы вошли как ${esc(FB.email||'')}. <a href="#" id="st_out">Выйти</a></p></div></div>`;
   const g=x=>document.getElementById(x);
-  if(g('st_save'))g('st_save').onclick=async()=>{const em=g('st_em').value.split(/[\s,;]+/).map(s=>s.trim().toLowerCase()).filter(s=>/@/.test(s));await FB.set('config/access',{emails:em});FB.access=em;cToast('Доступ сохранён')};
+  if(isOwner())bindMembers();
   g('st_pps').onclick=async()=>{const pp=g('st_pp').value.split('\n').map(s=>s.trim()).filter(Boolean);await FB.set('config/app',{people:pp});cToast('Сохранено')};
-  g('st_exp').onclick=()=>FB.exportAll();
+  if(g('st_exp'))g('st_exp').onclick=()=>FB.exportAll();
   if(g('st_imp'))g('st_imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;g('st_msg').textContent='Импортирую…';try{const n=await FB.importAll(JSON.parse(await f.text()),m=>g('st_msg').textContent=m);g('st_msg').textContent='Готово: '+n+' записей. Обновляю страницу…';setTimeout(()=>location.reload(),1500)}catch(err){g('st_msg').textContent='Ошибка: '+err.message}};
   g('st_out').onclick=e=>{e.preventDefault();FB.signOut()};}
+
+/* --- доступ команды по клиентам: members/{почта} = {clients:[id клиентов]} --- */
+let MEM=null,MEMW=null;
+function membersHTML(){if(!MEMW){MEMW=FB.watch('members',l=>{MEM=l;const b=document.getElementById('st_mem');if(b){b.innerHTML=membersHTML();bindMembers()}});}
+  if(!MEM)return '<p class="m">Загружаю…</p>';
+  const ids=Object.keys(CL).sort((a,b)=>(CL[a].order||99)-(CL[b].order||99));
+  const legacy=(FB.access||[]).filter(e=>!MEM.some(m=>m._doc===e));
+  const rows=MEM.map(m=>({e:m._doc,c:m.clients||[]})).concat(legacy.map(e=>({e,c:[],old:true})));
+  return rows.length?rows.map(r=>`<div class="memrow" data-em="${esc(r.e)}"><div class="memh"><b>${esc(r.e)}</b>${r.old?'<small class="m">из старого списка — отметь клиентов, иначе доступа нет</small>':r.c.length?'':'<small class="m">клиенты не отмечены — доступа нет</small>'}<button type="button" class="btn ghost sm" data-memdel="${esc(r.e)}">Убрать доступ</button></div>
+    <div class="memcl">${ids.map(id=>`<label class="chip${r.c.includes(id)?' on':''}"><input type="checkbox" data-memcl="${esc(id)}" ${r.c.includes(id)?'checked':''}> ${esc(CL[id].name||id)}</label>`).join('')}</div></div>`).join(''):'<p class="m">Пока доступ есть только у тебя</p>'}
+function bindMembers(){const box=document.getElementById('st_mem');if(!box)return;
+  box.querySelectorAll('.memrow').forEach(row=>{const em=row.dataset.em;
+    row.querySelectorAll('[data-memcl]').forEach(cb=>cb.onchange=async()=>{const cl=[...row.querySelectorAll('[data-memcl]:checked')].map(x=>x.dataset.memcl);cb.parentElement.classList.toggle('on',cb.checked);
+      try{await FB.set('members/'+em,{clients:cl,at:new Date().toISOString(),by:FB.email});cToast(cl.length?'Доступ: '+cl.map(id=>(CL[id]||{}).name||id).join(', '):'Доступ закрыт')}catch(e){cToast('Не сохранилось: '+(e.code||'ошибка'))}})});
+  box.querySelectorAll('[data-memdel]').forEach(b=>b.onclick=async()=>{const em=b.dataset.memdel;try{await FB.del('members/'+em);FB.access=(FB.access||[]).filter(x=>x!==em);await FB.set('config/access',{emails:FB.access});box.innerHTML=membersHTML();bindMembers();cToast('Доступ убран: '+em)}catch(e){cToast('Не сохранилось: '+(e.code||'ошибка'))}});
+  const add=document.getElementById('st_add');if(add)add.onclick=async()=>{const i=document.getElementById('st_new'),em=i.value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){cToast('Нужна почта Google');return}
+    try{await FB.set('members/'+em,{clients:[],at:new Date().toISOString(),by:FB.email});i.value='';cToast('Добавлен. Отметь, каких клиентов он видит')}catch(e){cToast('Не сохранилось: '+(e.code||'ошибка'))}}}
 
 /* --- данные из базы --- */
 window.__crm={clients:l=>{CL={};l.forEach(c=>CL[c.id]=c);if(!CL[CUR]&&!PROJ[CUR])CUR=Object.keys(CL)[0]||'ko';renderCRM()},
   tasks:l=>{TASKS=l;renderCRM();const d=document.getElementById('drawer');if(!d.hidden&&d.querySelector('#t_cl')){/* keep open */}},
   notes:l=>{NOTES=l;renderCRM()},scripts:l=>{SCRIPTS=l;renderCRM()},people:p=>{if(p&&p.length)PEOPLE=p},
-  reels:l=>{LIVE_ALL=l.map(r=>({...r,key:r._doc,frame:r.thumb,thumb:r.coverThumb||r.thumb}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview()}};
+  reels:l=>{LIVE_ALL=l.map(r=>({...r,key:r._doc,frame:r.thumb,thumb:r.coverThumb||r.thumb}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview();if(VIEW==='today'&&window.renderToday)renderToday()}};
 
-// Склад грузится не целиком: ролики в плане всех клиентов (для «Сегодня» и календаря) + все ролики только открытого клиента.
-// Так при сотнях роликов у каждого клиента пульт не съедает дневной лимит базы
-let RQ={plan:[],mine:[]},RPLAN=null,RMINE=null,RCLI=null;
-function mergeReels(){const m={};RQ.plan.concat(RQ.mine).forEach(r=>{m[r._doc]=r});window.__crm.reels(Object.values(m))}
+// Склад грузится только у открытого клиента: ролики других клиентов в память пульта не попадают вообще.
+// Это и изоляция клиентов (Антон в проекте Кости не видит чужого), и экономия дневного лимита базы
+let RMINE=null,RCLI=null;
 window.__reelsSub=function(){
-  if(!RPLAN)RPLAN=FB.watch('reels',l=>{RQ.plan=l;mergeReels()},null,[['status','==','plan']]);
-  if(RCLI===CUR&&RMINE)return;if(RMINE)RMINE();RCLI=CUR;RQ.mine=[];
-  RMINE=FB.watch('reels',l=>{RQ.mine=l;mergeReels()},null,[['client','==',CUR]])};
+  if(RCLI===CUR&&RMINE)return;if(RMINE)RMINE();RCLI=CUR;LIVE_ALL=[];LIVE=[];
+  RMINE=FB.watch('reels',l=>window.__crm.reels(l),null,[['client','==',CUR]])};
 let start='ko';try{start=localStorage.getItem('kp-proj')||'ko'}catch(_){}
-setProjectStats('ko');setProject(start);goView('overview');
+if(!FB.can(start))start=FB.isOwner?'ko':FB.allowed[0];
+if(PROJ.ko&&FB.can('ko'))setProjectStats('ko');setProject(start);goView('overview');

@@ -604,3 +604,14 @@ button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s 
 .upcore h3,.upcore h4{margin:14px 0 6px}.uppos{font-size:17px;font-weight:600}
 .upseg{padding:10px 12px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));margin:6px 0}
 .upstory{padding:10px 0;border-top:1px solid var(--hair)}.upstory label{display:flex;gap:8px;align-items:center;cursor:pointer}
+
+/* доступ команды по клиентам (Настройки) */
+.memrow{padding:12px 0;border-top:1px solid var(--hair)}
+.memrow:first-child{border-top:0}
+.memh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.memh b{overflow-wrap:anywhere}
+.memh .btn{margin-left:auto;padding:6px 12px;font-size:13px}
+.memcl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.memcl label{cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.memcl input{accent-color:var(--accent);margin:0}
+#st_new{min-height:42px;padding:8px 12px;border-radius:12px;border:1px solid var(--hair);background:var(--glass);color:var(--ink);font:inherit;min-width:0}
