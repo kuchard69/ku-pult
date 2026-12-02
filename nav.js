@@ -29,8 +29,35 @@ const os=window.openScript;window.openScript=function(id){flush();os(id);const d
   autoSave(d,'#s_save',()=>{const s=SCRIPTS.find(x=>x.id===id);if(!s)return;const g=x=>document.getElementById(x);
     Object.assign(s,{title:g('s_t').value.trim(),format:g('s_f').value.trim(),status:g('s_st').value,hook:g('s_h').value.trim(),text:g('s_x').value})});
   mark('script:'+id)};
-const on=window.openNote;window.openNote=function(id){flush();on(id);const d=D();
-  autoSave(d,'#n_save',()=>{const n=NOTES.find(x=>x.id===id),e=document.getElementById('n_sum');if(n&&e)n.summary=e.value});
+// отчёт по встрече показываем свёрстанным: заголовки, жирный, списки, таблицы — без звёздочек и решёток
+function inl(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'$1').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')}
+function md(src){const L=String(src||'').replace(/\r/g,'').split('\n');let h='',list=null,tbl=null;
+  const close=()=>{if(list){h+=`</${list}>`;list=null}if(tbl){h+='</table></div>';tbl=null}};
+  for(const raw of L){const l=raw.trimEnd();let m;
+    if(/^\s*\|.*\|\s*$/.test(l)){if(/^\s*\|[\s:|-]+\|\s*$/.test(l))continue;const cells=l.trim().slice(1,-1).split('|').map(c=>inl(c.trim()));
+      if(!tbl){close();tbl=1;h+='<div class="mdtbl"><table><tr>'+cells.map(c=>`<th>${c}</th>`).join('')+'</tr>'}else h+='<tr>'+cells.map(c=>`<td>${c}</td>`).join('')+'</tr>';continue}
+    if(!l.trim()){close();continue}
+    if((m=l.match(/^\s*(#{1,6})\s+(.+)/))){close();const lv=Math.min(m[1].length,3);h+=`<div class="mdh mdh${lv}">${inl(m[2].replace(/\s*#+\s*$/,''))}</div>`;continue}
+    if(/^\s*([-*_])\s*\1\s*\1[\s\1]*$/.test(l)){close();h+='<hr class="mdhr">';continue}
+    if((m=l.match(/^\s*[-•*]\s+(.+)/))){if(list!=='ul'){close();list='ul';h+='<ul class="mdl">'}h+=`<li>${inl(m[1])}</li>`;continue}
+    if((m=l.match(/^\s*\d+[.)]\s+(.+)/))){if(list!=='ol'){close();list='ol';h+='<ol class="mdl">'}h+=`<li>${inl(m[1])}</li>`;continue}
+    if((m=l.match(/^\s*>\s?(.*)/))){close();h+=`<blockquote class="mdq">${inl(m[1])}</blockquote>`;continue}
+    close();h+=`<p class="mdp">${inl(l)}</p>`}
+  close();return h}
+window.mdHTML=md;
+const on=window.openNote;window.openNote=function(id){flush();on(id);const d=D();const ta=d.querySelector('#n_sum'),sv=d.querySelector('#n_save');
+  if(ta&&sv){const n=NOTES.find(x=>x.id===id)||{};
+    const view=document.createElement('div');view.className='mdview';const empty='<p class="m">Выводов пока нет. Нажми «Разобрать через Claude» ниже или «Изменить», чтобы написать самому</p>';
+    view.innerHTML=(n.summary||'').trim()?md(n.summary):empty;ta.insertAdjacentElement('beforebegin',view);ta.hidden=true;
+    const eb=document.createElement('button');eb.type='button';eb.className='btn ghost mdedit';eb.textContent='Изменить';sv.insertAdjacentElement('beforebegin',eb);
+    eb.onclick=()=>{const on2=ta.hidden;ta.hidden=!on2;view.hidden=on2;eb.textContent=on2?'Готово':'Изменить';if(on2){ta.rows=16;ta.focus()}else{flush();view.innerHTML=ta.value.trim()?md(ta.value):empty}};
+    // автосохранение текста выводов
+    sv.hidden=true;const st=document.createElement('span');st.className='m asave';st.style.marginLeft='10px';sv.insertAdjacentElement('afterend',st);let tm=null;
+    const run=()=>{tm=null;const v=ta.value;if(n)n.summary=v;const p=FB.update('notes/'+id,{summary:v});let ok=false;p.then(()=>{ok=true;st.textContent='Сохранено в '+hm()}).catch(e=>st.textContent='Не сохранилось: '+(e.code||e.message));setTimeout(()=>{if(!ok&&st.isConnected)st.textContent='Сохранено в браузере · уйдёт в базу, как только она ответит'},2500)};
+    ta.addEventListener('input',()=>{st.textContent='Сохраняю…';clearTimeout(tm);tm=setTimeout(run,700)});d._flush=()=>{if(tm){clearTimeout(tm);run()}}}
+  // задачи из встречи: подсказка, куда они попали
+  const tk=[...d.querySelectorAll('.sec h4')].find(h=>h.textContent==='Задачи из встречи');
+  if(tk)tk.insertAdjacentHTML('afterend','<p class="m" style="margin:-2px 0 8px">Эти задачи уже стоят в разделе «Задачи» этого клиента, среди открытых. Срок ставится сам, если в задаче было «до 5 декабря» или «к 10.12», остальные лежат в группе «Без срока»</p>');
   mark('note:'+id)};
 for(const [fn,k] of [['openLive','reel'],['openFmtCard','fmt'],['openRubric','rub']]){const f=window[fn];if(typeof f!=='function')continue;
   window[fn]=function(a,b){flush();const r=f.apply(this,arguments);if(!b)mark(k+':'+a);return r}}

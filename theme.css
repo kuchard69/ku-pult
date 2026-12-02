@@ -367,3 +367,15 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 #dbwarn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;max-width:min(640px,calc(100vw - 32px));padding:10px 14px;border-radius:14px;background:var(--toast);color:var(--toast-ink);font-size:13.5px;line-height:1.4;box-shadow:var(--shadow)}
 @media (min-width:821px){#dbwarn{bottom:20px}}
 .fedit[contenteditable]{caret-color:var(--accent);outline:none;border-radius:8px;margin:0 -6px;padding:0 6px}.fedit[contenteditable]:focus{background:var(--field);text-decoration:none}
+/* свёрстанный отчёт по встрече */
+.mdview{font-size:15px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere;margin-bottom:10px}
+.mdview .mdh{font-weight:700;margin:18px 0 6px;color:var(--ink)}
+.mdview .mdh:first-child{margin-top:2px}
+.mdview .mdh1{font-size:19px}.mdview .mdh2{font-size:16.5px}.mdview .mdh3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+.mdview .mdp{margin:0 0 8px}
+.mdview .mdl{margin:0 0 10px;padding-left:20px}.mdview .mdl li{margin:0 0 5px}
+.mdview .mdq{margin:0 0 8px;padding:6px 12px;border-left:3px solid var(--hair);color:var(--ink-2)}
+.mdview .mdhr{border:0;border-top:1px solid var(--hair);margin:14px 0}
+.mdview .mdtbl{overflow-x:auto;margin:0 0 12px}.mdview table{border-collapse:collapse;font-size:14px;min-width:100%}
+.mdview th,.mdview td{border:1px solid var(--hair);padding:6px 8px;text-align:left;vertical-align:top}.mdview th{background:var(--field);font-weight:600}
+.mdedit{margin-right:8px}

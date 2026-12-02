@@ -43,9 +43,10 @@ async function applyNote(id,txt){const r=parseAnswer(txt);
   const sum=r.report?r.report:[r.sum.length?'Выводы:\n'+r.sum.map(x=>'- '+x).join('\n'):'',r.q.length?'Вопросы на следующую встречу:\n'+r.q.map(x=>'- '+x).join('\n'):''].filter(Boolean).join('\n\n');
   const n=NOTES.find(x=>x.id===id)||{};
   await FB.update('notes/'+id,{summary:sum||txt,report:txt});
-  for(const t of r.tasks)await FB.add('tasks',{client:n.client||CUR,title:t.title,who:t.who,due:'',done:false,checklist:[],source:id,createdAt:new Date().toISOString()});
+  r.tasks=freshTasks(r.tasks,id);r.ideas=freshIdeas(r.ideas,id);
+  for(const t of r.tasks)await FB.add('tasks',{client:n.client||CUR,title:t.title,who:t.who,due:t.due||'',done:false,checklist:[],source:id,createdAt:new Date().toISOString()});
   for(const s of r.ideas)await FB.add('scripts',{client:n.client||CUR,title:s,status:'idea',text:'',source:id,createdAt:new Date().toISOString()});
-  cToast(`Claude разобрал: задач ${r.tasks.length}, идей ${r.ideas.length}`);
+  cToast(`Claude разобрал встречу. Новых задач ${r.tasks.length} — они в «Задачах», идей ${r.ideas.length} — в «Сценариях»`);
   const d=document.getElementById('drawer');if(!d.hidden&&d.dataset.note===id)openNote(id)}
 
 // карточка встречи: кнопка «Разобрать через Claude»
