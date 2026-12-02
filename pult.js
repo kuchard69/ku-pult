@@ -400,6 +400,8 @@ function editClient(id){const c=id?CL[id]:{name:'',handle:'',about:'',links:[]};
     const nid=id||('c'+Date.now().toString(36));await FB.set('clients/'+nid,{...(id?CL[id]:{order:Object.keys(CL).length+1}),...data});closeCard();cToast('Сохранено');if(!id)setProject(nid)}}
 
 /* --- задачи --- */
+// порядок в группе: сначала метка срочности («Срочно», потом «Важно»), дальше ручной порядок (перетаскивание), новая задача — сверху
+const urg=t=>{const l=t.labels||[];return l.includes('urgent')?0:l.includes('important')?1:2};
 const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.createdAt||'').localeCompare(b.createdAt||'');
 function taskRow(t){const late=!t.done&&t.due&&t.due<todayISO();const cl=(t.checklist||[]);const cd=cl.filter(x=>x.done).length;
   return `<div class="trow${t.done?' done':''}" data-t="${esc(t.id)}"><button type="button" class="tchk${t.done?' on':''}" data-tc="${esc(t.id)}" aria-label="Готово"></button>
@@ -410,9 +412,10 @@ function renderTasks(){const el=document.getElementById('tkwrap');const all=TASK
   el.innerHTML=`<div class="panel glass"><form class="addrow" id="tkadd"><input id="tk_t" placeholder="Новая задача" required><select id="tk_w"><option value="">Кто</option>${PEOPLE.map(p=>`<option>${esc(p)}</option>`).join('')}</select><input id="tk_d" type="date"><button class="btn" type="submit">Добавить</button></form>
    <div class="toolbar" style="margin-top:12px"><div class="seg2" id="tkf">${[['open','Открытые'],['done','Сделанные'],['all','Все']].map(([k,t])=>`<button type="button" data-tf="${k}" class="${TF===k?'on':''}">${t}</button>`).join('')}</div>
    <select class="chip" id="tkwho"><option value="">Все люди</option>${PEOPLE.map(p=>`<option ${TWHO===p?'selected':''}>${esc(p)}</option>`).join('')}</select></div></div>
-   ${groups.filter(g=>g[1].length).map(([h,l])=>`<div class="panel glass tgroup" data-grp="${esc(h)}"><div class="ph"><h2>${h}</h2><span class="cn">${l.length}</span></div>${l.sort((a,b)=>(a.ord??1e12)-(b.ord??1e12)||byDue(a,b)).map(taskRow).join('')}</div>`).join('')||'<div class="panel glass"><p class="m">Задач нет</p></div>'}`;
+   ${groups.filter(g=>g[1].length).map(([h,l])=>`<div class="panel glass tgroup" data-grp="${esc(h)}"><div class="ph"><h2>${h}</h2><span class="cn">${l.length}</span></div>${l.sort((a,b)=>urg(a)-urg(b)||(a.ord??1e12)-(b.ord??1e12)||byDue(a,b)).map(taskRow).join('')}</div>`).join('')||'<div class="panel glass"><p class="m">Задач нет</p></div>'}`;
   document.getElementById('tkadd').onsubmit=async e=>{e.preventDefault();const t=document.getElementById('tk_t').value.trim();if(!t)return;
-    await FB.add('tasks',{client:CUR,title:t,who:document.getElementById('tk_w').value,due:document.getElementById('tk_d').value,done:false,checklist:[],createdAt:new Date().toISOString()});cToast('Задача добавлена')};
+    const ords=TASKS.filter(x=>x.client===CUR&&typeof x.ord==='number').map(x=>x.ord);
+    await FB.add('tasks',{client:CUR,title:t,who:document.getElementById('tk_w').value,due:document.getElementById('tk_d').value,done:false,checklist:[],ord:Math.min(0,...ords)-10,createdAt:new Date().toISOString()});cToast('Задача добавлена — она сверху')};
   document.getElementById('tkf').onclick=e=>{const b=e.target.closest('[data-tf]');if(b){TF=b.dataset.tf;renderTasks()}};
   document.getElementById('tkwho').onchange=e=>{TWHO=e.target.value;renderTasks()};}
 document.addEventListener('click',async e=>{const c=e.target.closest('[data-tc]');if(c){e.stopPropagation();const t=TASKS.find(x=>x.id===c.dataset.tc);if(t)await FB.update('tasks/'+t.id,{done:!t.done,doneAt:!t.done?new Date().toISOString():''});return}
