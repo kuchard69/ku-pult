@@ -293,7 +293,7 @@ function openLive(key){const r=LIVE.find(x=>x.key===key);if(!r)return;const d=do
   if(g('qpo'))g('qpo').onclick=()=>setLive(r,'posted');
   if(g('qun'))g('qun').onclick=()=>setLive(r,'plan');
   let FULL='';FB.get('covers/'+r.key).then(c=>{if(c&&c.data){FULL=c.data;d.querySelectorAll('.cv img,.cv2 img').forEach(i=>i.src=c.data)}}).catch(()=>{});
-  if(g('qdl'))g('qdl').onclick=()=>{const u=FULL||img;if(!u){qToast('Обложка ещё грузится');return}const a=document.createElement('a');a.href=u;a.download=r.key+'_обложка.jpg';document.body.append(a);a.click();a.remove()};
+  if(g('qdl'))g('qdl').onclick=()=>{const u=FULL||img;if(!u){qToast('Обложка ещё грузится');return}if(window.saveFile&&u.startsWith('data:')){window.saveFile(window.dataFile(u,(r.id||r.key)+' обложка.jpg'),u);return}const a=document.createElement('a');a.href=u;a.download=r.key+'_обложка.jpg';document.body.append(a);a.click();a.remove()};
 }
 async function setLive(r,st){if(!LDB){qToast('База недоступна');return}
   if(st==='posted'&&r.status==='posted'){qToast('Уже выложен '+(r.postedDate||''));return}
