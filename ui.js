@@ -50,7 +50,7 @@ document.getElementById('mcl').onclick=()=>openSheet('<h3>Клиенты</h3>'+c
 function tabs(){return [document.getElementById('v-today')?'today':'overview','tasks','notes',hasStats()?'queue':'scripts','more']}
 function renderTabs(){document.getElementById('tabbar').innerHTML=tabs().map(v=>`<button type="button" data-tv="${v}" class="${v===VIEW||(v==='more'&&!tabs().includes(VIEW))?'on':''}">${svg(v)}<span>${SHORT[v]}</span></button>`).join('')}
 document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-tv]');if(!b)return;const v=b.dataset.tv;
-  if(v==='more'){const rest=['overview','search','calendar','carousels','refs','reflib','unpack','method','reports','passport','scripts','cockpit','formats','queue','pipe','gloss','library','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
+  if(v==='more'){const rest=['overview','search','calendar','fixes','carousels','refs','reflib','unpack','method','reports','passport','scripts','cockpit','formats','queue','pipe','gloss','library','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
     openSheet('<h3>Разделы</h3>'+rest.map(x=>`<button class="sv${x===VIEW?' on':''}" type="button" data-sv="${x}">${svg(x)}${NAMES[x]}</button>`).join(''));return}
   goView(v);scrollTo(0,0)};
 sheet.onclick=e=>{const p=e.target.closest('[data-p]'),s=e.target.closest('[data-sv]'),n=e.target.closest('[data-new]');

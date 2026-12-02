@@ -7,7 +7,7 @@
 (function(){
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toISOString().slice(0,10);
-const NAMES={overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',calendar:'Календарь',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки',reflib:'Библиотека референсов',method:'Методология',refs:'Конкуренты и референсы',today:'Сегодня',carousels:'Карусели',reports:'Отчёты',unpack:'Распаковка и биография'};
+const NAMES={overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',calendar:'Календарь',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки',reflib:'Библиотека референсов',fixes:'Правки монтажёру',method:'Методология',refs:'Конкуренты и референсы',today:'Сегодня',carousels:'Карусели',reports:'Отчёты',unpack:'Распаковка и биография'};
 
 /* ---------- 1. меню группами со счётчиками ---------- */
 const GROUPS=[['Работа',['overview','tasks','notes','scripts']],['Контент',['calendar','queue','pipe','cockpit','formats']],['Проект',['passport','gloss']],['Общее для всех клиентов',['library']],['',['settings']]];

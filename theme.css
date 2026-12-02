@@ -674,3 +674,14 @@ html.cved2-on,html.cved2-on body{overflow:hidden}
 .ce-form input,.ce-form select{background:#1C1C1E;color:#fff;border:0;border-radius:10px;padding:10px;font:inherit;font-size:15px;min-width:0}
 @media (min-width:900px){#cved2{grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr) auto}
   .ce-top{grid-column:1/-1}.ce-stage{grid-row:2/4}.ce-tools{grid-column:2;grid-row:2;max-height:none}.ce-tabs{grid-column:2;grid-row:3}}
+/* правки монтажёру */
+.fxcard h4{margin:14px 0 6px;display:flex;gap:8px;align-items:center}
+.fxh{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.fxh img{width:54px;height:96px;object-fit:cover;border-radius:8px;flex:0 0 auto}
+.fxh>div{display:grid;gap:3px;min-width:0}.fxh small{color:var(--ink-3);overflow-wrap:anywhere}
+.fxit{display:grid;grid-template-columns:44px minmax(0,1fr) 28px;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--hair)}
+.fxit p{margin:0;overflow-wrap:anywhere}.fxit small{display:block;color:var(--ink-3);margin-top:2px}
+.fxt{font-family:var(--f-num);font-size:13px;color:var(--accent);padding-top:2px}
+.fxskip{background:none;border:0;color:var(--ink-3);font-size:18px;cursor:pointer;line-height:1}
+.fxnew{margin-top:10px}.fxnew input{flex:1;min-width:0}
+.srcn{color:var(--ink-3)!important}
