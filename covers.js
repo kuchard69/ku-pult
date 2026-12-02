@@ -37,14 +37,14 @@ async function panel(key){const sec=[...document.querySelectorAll('#drawer .sec'
      <p class="m" id="cvst">${busy?JOBST[cj.status]:''}</p>
      <div class="cvbtns">${c&&c.data?'<button class="btn ghost" type="button" id="cvdl">Скачать обложку</button>':''}
       ${c&&c.data&&r.coverStatus!=='approved'?'<button class="btn" type="button" id="cvok">Утвердить</button>':''}
-      ${c&&c.data?'<button class="btn ghost" type="button" id="cvre">Переделать</button>':''}</div>
+      ${c&&c.data?'<button class="btn ghost" type="button" id="cvre">Переделать</button>':''}${c&&c.data?'<button class="btn ghost" type="button" id="cvedit2">Править</button>':''}</div>
      <div id="cvredo" hidden><textarea id="cvnote" rows="3" placeholder="Что поправить: кадр поживее, текст наверх, крупнее акцент, другой текст… Пометка запомнится в правилах обложек"></textarea><button class="btn" type="button" id="cvgo2">Переделать с пометкой</button></div>
     </div></div>
    ${r.type!=='Основной'&&!(c&&c.data)?'<p class="m cvtrial">Это пробный ролик: Instagram показывает его тем, кто не подписан, в сетке профиля его нет — обложка не нужна. Если переведёшь в основные, сделай её здесь</p>':''}
    <div class="cvopts"><div class="cvoh"><b>Варианты текста</b><button class="btn ghost" type="button" id="cvgen">${opts.length?'Ещё варианты':'Предложить варианты'}</button></div>
     ${opts.map((o,i)=>`<button type="button" class="cvopt${o.w===selW&&o.l===selL?' on':''}" data-o="${i}"><span><b class="cw">${esc(o.w)}</b> <b class="cl">${esc(o.l)}</b></span><small>${esc(TPLN[o.tpl]||'Классика')} · ${esc(o.why||'')}</small>${o.prompt?`<small class="cvpr">Промпт генерации: ${esc(o.prompt)}</small>`:''}</button>`).join('')||`<p class="m">${r.transcript?'Claude предложит 3–5 вариантов по «Промпту заголовков»':'У ролика нет расшифровки — варианты можно написать самому ниже'}</p>`}
     <div class="cvown"><b>Свой вариант</b><label class="cvtpl">Шаблон<select id="cvtpl">${Object.entries(TPLN).map(([k,v])=>`<option value="${k}"${k===(cj.tpl||'classic')?' selected':''}>${v}${['scene','object'].includes(k)?' — нужен свой фон (ниже)':k==='empty'?' — пока как «Классика»':''}</option>`).join('')}</select></label><label>Белая часть<input id="cvw" value="${esc(selW)}"></label><label>Салатовый акцент<input id="cvl" value="${esc(selL)}"></label></div>
-    ${edHTML(cj.params||{},r)}
+    <button class="btn ghost cvedbtn" type="button" id="cvedit">Редактор обложки — как в «Фото» на iPhone</button>
     <button class="btn" type="button" id="cvgo" ${busy?'disabled':''}>${c&&c.data?'Пересобрать обложку с этим текстом':'Создать обложку'}</button>
    </div>`;
   const g=id=>document.getElementById(id);
@@ -55,6 +55,7 @@ async function panel(key){const sec=[...document.querySelectorAll('#drawer .sec'
     const jid=await job('cover',key);g('cvst').textContent='жду мост на Маке…';g('cvgo').disabled=true;
     poll(key,jid,j=>{cToast(j.status==='done'?'Обложка готова':'Обложка не собралась');panel(key)})};
   g('cvgo').onclick=()=>run('');
+  const oe=()=>{if(window.openCoverEditor)window.openCoverEditor(key)};if(g('cvedit'))g('cvedit').onclick=oe;if(g('cvedit2'))g('cvedit2').onclick=oe;
   g('cvgen').onclick=async()=>{const jid=await job('coverOptions',key);g('cvst').textContent='жду очереди Claude…';g('cvgen').disabled=true;
     poll(key,jid,j=>{cToast(j.status==='done'?'Варианты готовы':'Варианты не получились: '+(j.error||''));panel(key)})};
   if(g('cvre'))g('cvre').onclick=()=>{g('cvredo').hidden=!g('cvredo').hidden;if(!g('cvredo').hidden)g('cvnote').focus()};
