@@ -439,3 +439,6 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .prow{display:grid;grid-template-columns:minmax(0,1.3fr) 150px minmax(0,2fr);gap:12px;padding:8px 0;border-top:1px solid var(--hair);font-size:13.5px;align-items:baseline}
 .prow small{color:var(--ink-3)}.prow.mv{background:var(--accent-soft)}
 @media (max-width:900px){.prow{grid-template-columns:minmax(0,1fr)}}
+.calev.warn{box-shadow:inset 0 0 0 1px var(--mid)}.calev .dl{font-style:normal;font-weight:600;color:var(--bad);margin-right:4px}
+.callegend i.warnk{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mid)}
+.scst{margin-left:10px;font-size:13px}

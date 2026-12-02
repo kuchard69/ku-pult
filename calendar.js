@@ -28,21 +28,29 @@ function range(){const d=new Date(base);if(mode==='week'){const wd=(d.getDay()+6
 
 function render(){const el=document.getElementById('calwrap');if(!el)return;const rs=reels(),by={};rs.forEach(r=>{const k=dayOf(r);if(k)(by[k]=by[k]||[]).push(r)});
   const tk=(typeof TASKS!=='undefined'?TASKS:[]).filter(t=>t.client===CUR&&!t.done&&t.due),tby={};tk.forEach(t=>(tby[t.due]=tby[t.due]||[]).push(t));
+  const shootOf=r=>{const sh=(r.shoot||'').toLowerCase();const mm=sh.match(/(\d+)\s*(?:-й\s*)?день/);return mm?'день '+mm[1]:sh.slice(0,40)};
+  const seqAll=rs.filter(r=>r.status==='plan'&&r.date).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));const near={};
+  seqAll.forEach((r,i)=>{for(let j=Math.max(0,i-5);j<i;j++){const q=seqAll[j];if(shootOf(r)&&shootOf(r)===shootOf(q)){near[r.key]=`рядом с ${q.id}: один съёмочный день (${shootOf(r)}), между ними ${i-j-1}`;break}}});
+  const nearN=Object.keys(near).length;
   const days=range(),m=base.getMonth();const nodate=rs.filter(r=>r.status==='plan'&&!r.date);
   const late=rs.filter(r=>cls(r)==='late').length;
   const title=mode==='week'?`${days[0].getDate()} ${MON[days[0].getMonth()].slice(0,3)} — ${days[6].getDate()} ${MON[days[6].getMonth()].slice(0,3)} ${days[6].getFullYear()}`:`${MON[m]} ${base.getFullYear()}`;
   el.innerHTML=`<div class="panel glass calbar"><div class="calnav"><button class="btn ghost" type="button" data-c="today">Сегодня</button><button class="cbtn" type="button" data-c="prev" aria-label="Назад">‹</button><button class="cbtn" type="button" data-c="next" aria-label="Вперёд">›</button><b>${title}</b></div>
-     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" type="button" data-plan>Порядок по стратегии</button><div class="seg2"><button type="button" data-m="week" class="${mode==='week'?'on':''}">Неделя</button><button type="button" data-m="month" class="${mode==='month'?'on':''}">Месяц</button></div></div></div>${proposalHTML()}
-   <p class="m callegend"><i class="ok"></i>вышел <i class="plan"></i>в плане <i class="late"></i>просрочен: дата прошла, а ролик не вышел${late?` — таких ${late}`:''} <i class="task"></i>задача со сроком · ролик можно перетащить на другой день</p>
+     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" type="button" data-arr title="Без Claude, по правилам: ролики одного съёмочного дня, одной рубрики и формата не ближе чем через 5; просроченные со сроком — в ближайший слот">Расставить по правилам</button><button class="btn ghost" type="button" data-plan>Порядок по стратегии</button><span class="m" id="arrst"></span><div class="seg2"><button type="button" data-m="week" class="${mode==='week'?'on':''}">Неделя</button><button type="button" data-m="month" class="${mode==='month'?'on':''}">Месяц</button></div></div></div>${proposalHTML()}
+   <p class="m callegend"><i class="ok"></i>вышел <i class="plan"></i>в плане <i class="late"></i>просрочен: дата прошла, а ролик не вышел${late?` — таких ${late}`:''} <i class="task"></i>задача со сроком · <i class="warnk"></i>рядом ролик того же съёмочного дня (ближе 5)${nearN?` — таких ${nearN}`:''} · ролик можно перетащить</p>
    <div class="calgrid ${mode}">${WD.map(w=>`<div class="calwd">${w}</div>`).join('')}${days.map(d=>{const k=iso(d),list=(by[k]||[]).sort((a,b)=>(a.time||'').localeCompare(b.time||'')),tl=tby[k]||[];
      return `<div class="calday${d.getMonth()!==m&&mode==='month'?' out':''}${k===today()?' now':''}" data-day="${k}"><div class="cald">${d.getDate()}</div>
-      ${list.slice(0,mode==='week'?20:4).map(r=>`<div class="calev ${cls(r)}" draggable="${r.status!=='posted'}" data-rk="${esc(r.key)}" title="${esc((r.id||'')+' · '+(r.name||r.about||'')+(r.planWhy?'\nПочему здесь: '+r.planWhy:''))}"><span>${esc(r.time||'')}</span>${esc(r.id||'')} ${esc(r.name||r.about||'')}</div>`).join('')}
+      ${list.slice(0,mode==='week'?20:4).map(r=>`<div class="calev ${cls(r)}${near[r.key]?' warn':''}" draggable="${r.status!=='posted'}" data-rk="${esc(r.key)}" title="${esc((r.id||'')+' · '+(r.name||r.about||'')+(r.deadline?'\nВыйти не позже: '+r.deadline:'')+(near[r.key]?'\n'+near[r.key]:'')+(r.planWhy?'\nПочему здесь: '+r.planWhy:''))}"><span>${esc(r.time||'')}</span>${r.deadline?'<em class="dl">до '+esc(r.deadline.slice(8))+'.'+esc(r.deadline.slice(5,7))+'</em>':''}${esc(r.id||'')} ${esc(r.name||r.about||'')}</div>`).join('')}
       ${list.length>(mode==='week'?20:4)?`<div class="calmore">ещё ${list.length-4}</div>`:''}
       ${tl.map(t=>`<div class="caltask" data-tid="${esc(t.id)}">${esc(t.title)}</div>`).join('')}</div>`}).join('')}</div>
    ${nodate.length?`<div class="panel glass"><h3>Без даты: ${nodate.length}</h3><p class="m">Ролики в плане, которым не назначен день. Перетащи на нужную дату в календаре</p><div class="calnod">${nodate.map(r=>`<div class="calev plan" draggable="true" data-rk="${esc(r.key)}">${esc(r.id||'')} ${esc(r.name||r.about||'')}</div>`).join('')}</div></div>`:''}`;
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c==='today')base=new Date();else{const s=c==='next'?1:-1;if(mode==='week')base.setDate(base.getDate()+7*s);else base=new Date(base.getFullYear(),base.getMonth()+s,1)}render()});
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;render()});
-  const pb=el.querySelector('[data-plan]');if(pb)pb.onclick=askPlan;bindProposal(el);
+  const pb=el.querySelector('[data-plan]');if(pb)pb.onclick=askPlan;
+  const ab=el.querySelector('[data-arr]');if(ab)ab.onclick=async()=>{if(!isOwner()){cToast('Запускать может только Роберт');return}const jid='arr_'+Date.now();ab.disabled=true;ab.textContent='Расставляю…';
+    await FB.set('jobs/'+jid,{type:'arrange',client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});
+    const t=setInterval(()=>{const j=(window.__JOBS||[]).find(x=>x.id===jid);const st=document.getElementById('arrst');if(!j)return;if(st)st.textContent=j.status==='done'?j.result:j.status==='error'?'Ошибка: '+(j.error||''):(j.stage||'в очереди');
+      if(j.status==='done'||j.status==='error'){clearInterval(t);cToast(j.status==='done'?j.result:'Не получилось');render()}},1500)};bindProposal(el);
   el.querySelectorAll('[data-rk]').forEach(e=>{e.onclick=()=>typeof openLive==='function'&&openLive(e.dataset.rk);e.ondragstart=ev=>{dragKey=e.dataset.rk;ev.dataTransfer.setData('text/plain',dragKey)}});
   el.querySelectorAll('[data-tid]').forEach(e=>e.onclick=()=>{goView('tasks');openTask(e.dataset.tid)});
   el.querySelectorAll('[data-day]').forEach(c=>{c.ondragover=e=>{e.preventDefault();c.classList.add('drop')};c.ondragleave=()=>c.classList.remove('drop');

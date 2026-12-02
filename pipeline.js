@@ -26,7 +26,7 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
      <button class="btn" type="button" id="pp_save">${cfg.on?'Сохранить':'Включить конвейер'}</button>
      ${cfg.on?'<button class="btn ghost" type="button" id="pp_scan">Проверить папку сейчас</button><button class="btn ghost" type="button" id="pp_off">Выключить</button>':''}
     </div>
-    <p class="m" style="margin-top:8px">${cfg.on?`Включён. Последняя проверка: ${esc(ago(st.scannedAt)||'ещё не было')}${st.found!=null?` · видео в папке: ${st.found}`:''}${st.new?` · новых: ${st.new}`:''}`:'Выключен'}</p>
+    <p class="m" style="margin-top:8px">${cfg.on?`Включён. Папка проверяется только по кнопке — нажми, когда монтажёр скажет, что залил. Последняя проверка: ${esc(ago(st.scannedAt)||'ещё не было')}${st.found!=null?` · видео в папке: ${st.found}`:''}${st.new?` · новых: ${st.new}`:''}`:'Выключен'}</p>
     ${st.driveError?`<div class="pipewarn"><b>Диск пока не пускает мозг.</b> Нужно два шага: 1) в Google Cloud проекта ku-pult включить Google Drive API; 2) открыть доступ к папке «готовые» (только просмотр) для адреса <code>${SA}</code>. Пока это не сделано, можно указать папку на Маке</div>`:''}
    </div></div>
 
@@ -46,7 +46,11 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
    <li>Когда подключим Instagram через Мак, отметка «выложен» будет ставиться сама по факту публикации</li></ol></div>`;
   const save=async upd=>{await FB.update('clients/'+(c._doc||CUR),{pipe:{...cfg,...upd}});cToast('Сохранено')};
   el.querySelector('#pp_save').onclick=()=>save({folder:el.querySelector('#pp_folder').value.trim(),local:el.querySelector('#pp_local').value.trim(),on:true});
-  const sc=el.querySelector('#pp_scan');if(sc)sc.onclick=async()=>{await FB.set('jobs/scan_'+Date.now(),{type:'scan',client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});cToast('Мозг проверяет папку')};
+  const sc=el.querySelector('#pp_scan');if(sc){sc.insertAdjacentHTML('afterend','<span class="m scst" id="pp_scanst"></span>');sc.onclick=async()=>{const jid='scan_'+Date.now();sc.disabled=true;sc.textContent='Проверяю…';
+    await FB.set('jobs/'+jid,{type:'scan',client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});if(typeof online==='function'&&!online())cToast('Мак не в сети — проверка начнётся, когда он включится');
+    const tick=setInterval(()=>{const j=(window.__JOBS||[]).find(x=>x.id===jid);const st=document.getElementById('pp_scanst');if(!j)return;
+      if(st)st.textContent=j.status==='done'?(j.result||'Готово'):j.status==='error'?('Ошибка: '+(j.error||'')):(j.stage||'в очереди');
+      if(j.status==='done'||j.status==='error'){clearInterval(tick);cToast(j.status==='done'?j.result:'Проверка не удалась');const b=document.getElementById('pp_scan');if(b){b.disabled=false;b.textContent='Проверить папку сейчас'}}},1500)}}
   const off=el.querySelector('#pp_off');if(off)off.onclick=()=>save({on:false});
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goView(b.dataset.go));
   el.querySelectorAll('[data-preel]').forEach(b=>b.onclick=e=>{if(e.target.closest('a'))return;if(typeof openLive==='function')openLive(b.dataset.preel)});
@@ -108,6 +112,7 @@ function editReel(key){const r=(LIVE||[]).find(x=>x.key===key);if(!r)return;cons
     <div class="grid2" style="gap:10px"><label>Статус<select id="e_s">${[['plan','в плане'],['posted','выложен'],['skip','не берём']].map(([k,t])=>`<option value="${k}" ${r.status===k?'selected':''}>${t}</option>`).join('')}</select></label>
      <label>Тип<select id="e_t">${['Основной','Пробный'].map(x=>`<option ${r.type===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
     <div class="grid2" style="gap:10px"><label>Дата выкладки<input id="e_d" type="date" value="${esc(r.date||'')}"></label><label>Время (Дубай)<input id="e_tm" type="time" value="${esc(r.time||'')}"></label></div>
+    <label>Выйти не позже (необязательно)<input id="e_dl" type="date" value="${esc(r.deadline||'')}"><small class="m">Если у ролика есть крайний срок — например, к событию или по договорённости. Просроченный ролик со сроком встаёт в ближайший слот, остальные сдвигаются. Без срока ролик ставится туда, где не нарушает правило «через 5»</small></label>
     <div class="grid2" style="gap:10px"><label>Рубрика<select id="e_r"><option value="">Без рубрики</option>${rub.map(x=>`<option ${r.rubric===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
      <label>Формат<input id="e_f" list="e_fl" value="${esc(r.format||'')}"><datalist id="e_fl">${fl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label></div>
     <label>Текст на обложке<textarea id="e_l" rows="2">${esc([r.w,r.l].filter(Boolean).join(' '))}</textarea></label>
@@ -116,7 +121,7 @@ function editReel(key){const r=(LIVE||[]).find(x=>x.key===key);if(!r)return;cons
     <label>Пометки<textarea id="e_note" rows="2">${esc(r.note||'')}</textarea></label>
     <div style="display:flex;gap:8px"><button class="btn" type="button" id="e_save">Сохранить</button><button class="btn ghost" type="button" id="e_back">Отмена</button></div></div>`;
   d.hidden=false;const g=x=>document.getElementById(x);g('dClose').onclick=closeCard;g('e_back').onclick=()=>openLive(key);
-  g('e_save').onclick=async()=>{const st=g('e_s').value;const upd={name:g('e_n').value.trim(),status:st,type:g('e_t').value,date:g('e_d').value,time:g('e_tm').value,rubric:g('e_r').value,format:g('e_f').value.trim(),w:'',l:g('e_l').value.trim(),cap:g('e_c').value,core:g('e_core').value.trim(),note:g('e_note').value.trim()};
+  g('e_save').onclick=async()=>{const st=g('e_s').value;const upd={name:g('e_n').value.trim(),status:st,type:g('e_t').value,date:g('e_d').value,time:g('e_tm').value,rubric:g('e_r').value,format:g('e_f').value.trim(),w:'',l:g('e_l').value.trim(),cap:g('e_c').value,core:g('e_core').value.trim(),note:g('e_note').value.trim(),deadline:g('e_dl').value};
     if(st==='posted'&&r.status!=='posted')upd.postedAt=new Date().toISOString();if(upd.date!==r.date)upd.movedFrom='';
     await FB.update('reels/'+key,upd);cToast('Ролик сохранён');setTimeout(()=>openLive(key),300)}}
 
