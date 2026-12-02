@@ -1,0 +1,88 @@
+/* KU Пульт — конкуренты и референсы.
+   Методика из библиотеки Роберта (КЛОД → «Контент-стратегия для эксперта», этап «Рынок и конкуренты»: Николай Велижанин и курс «Миллионный рилс»).
+   Конкуренты — по клиенту: вставляешь @ник, мост берёт из Instagram API подписчиков, просмотры каждого ролика, частоту, топ по скорости набора,
+   Claude разбирает: форматы, чем продаёт, сильные и слабые стороны, золотые темы, чему учиться и в чём превзойти, идеи для клиента.
+   Референсы — общая библиотека: ссылка на ролик + ник автора (или файл на Google Диске) → расшифровка, кадры первых секунд,
+   разбор по таблице насмотренности (первые 3 секунды, ВИСП, проблема, ступень Ханта, CTA) и категориям Роберта.
+   Любую графу можно поправить — правка запоминается, и следующие разборы учитывают твой взгляд */
+(function(){
+let COMP=[],REFS=[],WC=null,WCC=null,WR=null,TAB='comp';
+const CATS=['тема','визуал','характер','тон','креатив','повтор'];
+const HUNT=['','1 — всё ок, проблемы не видит','2 — есть проблема, не знает о ней','3 — знает, но не парится','4 — парится, ищет решение','5 — ищет, с кем решать','6 — готов платить'];
+const fmt=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(1).replace('.0','')+' млн':n>=1e3?Math.round(n/1e3)+' тыс':String(n);
+function setup(){if(document.getElementById('v-refs'))return;
+  const sec=document.createElement('section');sec.className='view';sec.id='v-refs';sec.hidden=true;sec.innerHTML='<div id="rfwrap"></div>';
+  const vs=document.querySelectorAll('.view');vs[vs.length-1].insertAdjacentElement('afterend',sec);
+  const nav=document.getElementById('nav'),after=nav&&nav.querySelector('[data-v="library"]');const b=document.createElement('button');b.type='button';b.dataset.v='refs';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Конкуренты и референсы</span>';
+  after?after.insertAdjacentElement('beforebegin',b):nav&&nav.append(b);b.onclick=()=>goView('refs');if(typeof TT2!=='undefined')TT2.refs='Конкуренты и референсы'}
+function watch(){if(WCC!==CUR){if(WC)WC();WCC=CUR;WC=FB.watch('competitors',l=>{COMP=l.sort((a,b)=>((b.stats||{}).followers||0)-((a.stats||{}).followers||0));if(VIEW==='refs')render()},null,[['client','==',CUR]])}
+  if(!WR)WR=FB.watch('refs',l=>{REFS=l.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));if(VIEW==='refs')render()})}
+async function job(type,extra,st){if(!isOwner()){cToast('Запускать может только Роберт');return null}const jid=type+'_'+Date.now().toString(36);
+  await FB.set('jobs/'+jid,{type,client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString(),...extra});if(st)st.textContent='в очереди';
+  const t=setInterval(()=>{const j=(window.__JOBS||[]).find(x=>x.id===jid);if(!j||!st)return;st.textContent=j.status==='done'?j.result:j.status==='error'?'Ошибка: '+(j.error||''):(j.stage||'в очереди');
+    if(j.status==='done'||j.status==='error'){clearInterval(t);cToast(st.textContent)}},2000);return jid}
+
+function compHTML(){const gold={};COMP.forEach(c=>((c.analysis||{}).golden||[]).forEach(g=>{gold[g]=(gold[g]||0)+1}));
+  return `<div class="panel glass"><div class="ph"><h2>Конкуренты: ${esc((CL[CUR]||{}).name||'')}</h2><span class="cn">${COMP.length}</span></div>
+   <p class="m">По методике: 5–10 конкурентов. Цифры — из Instagram API (только профессиональные аккаунты, личные API не отдаёт). Скорость набора = просмотры ÷ дни с публикации</p>
+   <form class="addrow" id="rfcadd"><input id="rfcu" placeholder="@ник или ссылка на профиль Instagram"><button class="btn" type="submit">Разобрать</button></form><p class="m" id="rfcst"></p>
+   ${COMP.length?`<div class="histt"><table><tr><th>Аккаунт</th><th>Подписчики</th><th>Медиана просмотров (20 роликов)</th><th>Публикаций в неделю</th><th>Доля Reels</th><th>Последняя</th></tr>${COMP.map(c=>{const s=c.stats||{};return `<tr class="clk" data-comp="${esc(c.id)}"><td><b>@${esc(c.username)}</b></td><td>${fmt(s.followers)}</td><td>${fmt(s.medViews20)}</td><td>${s.perWeek??'—'}</td><td>${s.reelsShare??'—'}%</td><td>${esc(s.lastPost||'')}</td></tr>`}).join('')}</table></div>`:'<p class="m">Пока никого. Начни с 3–5 аккаунтов, которых знает клиент, и 1–3 блогеров, на которых он хочет быть похож</p>'}
+   ${Object.keys(gold).length?`<h3>Золотые темы ниши</h3><p class="m">Темы, которые набирают выше среднего у разных авторов. Чем больше авторов — тем надёжнее тема</p><div class="rfchips">${Object.entries(gold).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([g,n])=>`<span class="chip">${esc(g)}${n>1?` <b>×${n}</b>`:''}</span>`).join('')}</div>`:''}</div>`}
+function refsHTML(){const mine=REFS.filter(r=>!r.client||r.client===CUR||TAB==='refsAll');
+  return `<div class="panel glass"><div class="ph"><h2>Референсы</h2><span class="cn">${mine.length}</span></div>
+   <p class="m">Насмотренность: 20–30 роликов из разных аккаунтов, не больше 4–5 с одного. Главное — скорость набора: миллион за 3 месяца — идеально, за год — нормально</p>
+   <form class="rfadd" id="rfradd"><input id="rfru" placeholder="Ссылка на ролик Instagram или файл на Google Диске"><input id="rfrn" placeholder="@ник автора (для Instagram)"><input id="rfrt" placeholder="Заметка: чем зацепил"><button class="btn" type="submit">Добавить и разобрать</button></form><p class="m" id="rfrst"></p>
+   <div class="seg2"><button type="button" data-rt="refs" class="${TAB!=='refsAll'?'on':''}">Для этого клиента</button><button type="button" data-rt="refsAll" class="${TAB==='refsAll'?'on':''}">Вся библиотека</button></div>
+   <div class="rflist">${mine.map(r=>{const a=r.analysis||{},s=r.stats||{};return `<button type="button" class="rfrow" data-ref="${esc(r.id)}"><span class="rfth">${r.thumb?`<img src="${esc(r.thumb)}" alt="">`:''}</span>
+     <span><b>${esc(a.topic||r.note||r.url||'референс')}</b><small>${esc([r.username?'@'+r.username:'',s.views!=null?fmt(s.views)+' просм.':'',s.vpd?fmt(s.vpd)+' в день':'',a.hunt?'Хант '+a.hunt:'',r.error?'ошибка':!r.analysis?'разбирается…':''].filter(Boolean).join(' · '))}</small>
+     <span class="rfchips">${CATS.filter(k=>(a.cats||{})[k]).slice(0,3).map(k=>`<span class="chip">${esc(k)}: ${esc(String(a.cats[k]).slice(0,40))}</span>`).join('')}</span></span></button>`}).join('')||'<p class="m">Пока пусто</p>'}</div></div>`}
+function render(){const el=document.getElementById('rfwrap');if(!el)return;el.innerHTML=compHTML()+refsHTML();
+  el.querySelector('#rfcadd').onsubmit=async e=>{e.preventDefault();const u=el.querySelector('#rfcu').value.trim();if(!u)return;await job('competitor',{username:u},el.querySelector('#rfcst'));el.querySelector('#rfcu').value=''};
+  el.querySelector('#rfradd').onsubmit=async e=>{e.preventDefault();const url=el.querySelector('#rfru').value.trim();if(!url){cToast('Вставь ссылку');return}
+    const r=await FB.add('refs',{url,username:el.querySelector('#rfrn').value.trim().replace(/^@/,''),note:el.querySelector('#rfrt').value.trim(),client:CUR,createdAt:new Date().toISOString(),by:FB.email});
+    await job('reference',{ref:r.id},el.querySelector('#rfrst'));['#rfru','#rfrn','#rfrt'].forEach(x=>el.querySelector(x).value='')};
+  el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{TAB=b.dataset.rt;render()});
+  el.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>openComp(b.dataset.comp));
+  el.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>openRef(b.dataset.ref))}
+
+function openComp(id){const c=COMP.find(x=>x.id===id);if(!c)return;const a=c.analysis||{},s=c.stats||{},d=document.getElementById('drawer');
+  const L=(t,arr)=>arr&&arr.length?`<h4>${t}</h4><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="pill v-mid">конкурент</span><h3 id="dTitle">@${esc(c.username)}</h3><p class="m">${esc(c.name||'')}${c.website?' · '+esc(c.website):''}</p></div><button class="close" type="button" id="dClose">×</button></div>
+   <div class="sec"><p>${esc(a.summary||'')}</p><p class="m">Подписчиков ${fmt(s.followers)} · публикаций ${fmt(s.posts)} · медиана просмотров ${fmt(s.medViews20)} · в неделю ${s.perWeek??'—'} · Reels ${s.reelsShare??'—'}%${s.likesHidden?` · у ${s.likesHidden} публикаций скрыты лайки`:''}</p></div>
+   <div class="sec"><h4>Топ-5 по скорости набора</h4>${(c.top||[]).map(r=>`<p class="m"><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.date)}</a> · ${fmt(r.views)} просм. · ${fmt(r.vpd)} в день · ${esc((r.cap||'').slice(0,120))}</p>`).join('')}</div>
+   <div class="sec">${L('Форматы',a.formats)}${a.sells?`<h4>Чем продаёт</h4><p>${esc(a.sells)}</p>`:''}${L('Сильные стороны',a.strengths)}${L('Слабые стороны',a.weaknesses)}${L('Золотые темы',a.golden)}${L('Заходы лучших роликов',a.hooks)}
+    ${a.discard?`<h4>Отбраковка</h4><p>${esc(a.discard)}</p>`:''}${L('Чему учиться',a.learn)}${L('В чём превзойти',a.beat)}${L('Идеи для клиента',a.ideas)}</div>
+   <div class="sec"><p class="m">Обновлено ${esc((c.at||'').slice(0,10))}</p><div class="crbtns"><button class="btn ghost" type="button" id="rfcupd">Обновить данные</button>${(a.ideas||[]).length?'<button class="btn ghost" type="button" id="rfcidea">Идеи — в сценарии</button>':''}<button class="btn ghost" type="button" id="rfcdel">Убрать</button></div><p class="m" id="rfcst2"></p></div>`;
+  d.hidden=false;document.getElementById('dClose').onclick=closeCard;
+  document.getElementById('rfcupd').onclick=()=>job('competitor',{username:c.username},document.getElementById('rfcst2'));
+  const ib=document.getElementById('rfcidea');if(ib)ib.onclick=async()=>{ib.disabled=true;for(const t of a.ideas)await FB.add('scripts',{client:CUR,title:t,status:'idea',text:'Из разбора конкурента @'+c.username,source:'competitor',createdAt:new Date().toISOString()});cToast('Идеи добавлены в «Сценарии»');ib.textContent='Добавлено'};
+  document.getElementById('rfcdel').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно убрать?';return}await FB.del('competitors/'+c.id);closeCard();cToast('Убрано')}}
+
+function openRef(id){const r=REFS.find(x=>x.id===id);if(!r)return;const a=JSON.parse(JSON.stringify(r.analysis||{})),s=r.stats||{},d=document.getElementById('drawer');a.cats=a.cats||{};a.visp=a.visp||{};
+  const F=(k,lab,rows)=>`<label>${lab}<textarea data-a="${k}" rows="${rows||2}">${esc(k.includes('.')?(a[k.split('.')[0]]||{})[k.split('.')[1]]||'':Array.isArray(a[k])?a[k].join('\n'):a[k]||'')}</textarea></label>`;
+  d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="pill v-mid">референс</span><h3 id="dTitle">${esc(a.topic||r.note||'Референс')}</h3><p class="m"><a href="${esc(r.url)}" target="_blank" rel="noopener">Открыть ролик</a>${r.username?' · @'+esc(r.username):''}</p></div><button class="close" type="button" id="dClose">×</button></div>
+   ${r.error?`<div class="sec"><p class="bad">Не разобрался: ${esc(r.error)}</p></div>`:''}${r.noVideo?`<div class="sec"><p class="m">${esc(r.noVideo)}</p></div>`:''}
+   <div class="sec"><p class="m">${s.views!=null?`${fmt(s.views)} просмотров за ${s.age} дн. — ${fmt(s.vpd)} в день · лайков ${fmt(s.likes)} · комментариев ${fmt(s.com)}${s.followers?` · у автора ${fmt(s.followers)} подписчиков`:''}`:'Цифр нет: ролик не из Instagram или автор не найден'}</p></div>
+   <div class="sec rfed"><p class="m">Поправь любую графу — правка запомнится, и следующие разборы будут её учитывать</p>
+    ${F('topic','Тема',1)}${F('format','Формат',1)}${F('first3','Первые 3 секунды',2)}
+    <div class="grid2">${['В','И','С','П'].map(k=>F('visp.'+k,{В:'Выгода',И:'Интрига',С:'Срочность',П:'Причастность'}[k],2)).join('')}</div>
+    ${F('problem','Проблема зрителя',2)}<label>Ступень Ханта<select data-a="hunt">${HUNT.map((t,i)=>`<option value="${i||''}"${+a.hunt===i&&i?' selected':''}>${t||'—'}</option>`).join('')}</select></label>${F('cta','Призыв',1)}
+    <div class="grid2">${CATS.map(k=>F('cats.'+k,k[0].toUpperCase()+k.slice(1)+(k==='повтор'?': можно ли один в один':''),2)).join('')}</div>
+    ${F('why','Почему набрал',3)}${F('take','Что взять нашему клиенту — по строке',3)}<span class="m" id="rfsv"></span></div>
+   ${r.transcript?`<div class="sec"><details><summary>Расшифровка</summary><div class="captext" style="white-space:pre-wrap;max-height:40vh;overflow:auto">${esc(r.transcript)}</div></details></div>`:''}
+   <div class="sec"><div class="crbtns"><button class="btn ghost" type="button" id="rfre">Разобрать заново</button>${(a.take||[]).length?'<button class="btn ghost" type="button" id="rftake">В сценарии</button>':''}<button class="btn ghost" type="button" id="rfdel">Удалить</button></div><p class="m" id="rfst2"></p></div>`;
+  d.hidden=false;document.getElementById('dClose').onclick=closeCard;
+  let t=null;d.querySelectorAll('[data-a]').forEach(i=>i.oninput=i.onchange=()=>{const k=i.dataset.a,v=k==='take'?i.value.split('\n').map(x=>x.trim()).filter(Boolean):k==='hunt'?(+i.value||null):i.value;
+    if(k.includes('.')){const [p,q]=k.split('.');a[p]={...(a[p]||{}),[q]:v}}else a[k]=v;
+    clearTimeout(t);t=setTimeout(async()=>{const auto=r.auto||{};const get=(o,k)=>k.includes('.')?(o[k.split('.')[0]]||{})[k.split('.')[1]]:o[k];
+      const was=get(auto,k),now=get(a,k),fixes=(r.fixes||[]).filter(f=>f.field!==k);if(JSON.stringify(was)!==JSON.stringify(now)&&was!=null)fixes.push({field:k,was,now,at:new Date().toISOString()});
+      await FB.update('refs/'+r.id,{analysis:a,fixes,hasFixes:fixes.length>0});r.fixes=fixes;const sv=document.getElementById('rfsv');if(sv)sv.textContent='сохранено'+(fixes.length?` · правок запомнено: ${fixes.length}`:'')},700)});
+  document.getElementById('rfre').onclick=()=>job('reference',{ref:r.id},document.getElementById('rfst2'));
+  const tk=document.getElementById('rftake');if(tk)tk.onclick=async()=>{tk.disabled=true;for(const x of a.take)await FB.add('scripts',{client:r.client||CUR,title:x,status:'idea',text:'Из референса: '+r.url,source:'ref',createdAt:new Date().toISOString()});cToast('Добавлено в «Сценарии»');tk.textContent='Добавлено'};
+  document.getElementById('rfdel').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить?';return}await FB.del('refs/'+r.id);closeCard();cToast('Удалено')}}
+
+setup();
+const gv=window.goView;window.goView=function(v){gv(v);if(v==='refs'){watch();render()}};
+const sp=window.setProject;if(sp)window.setProject=function(id){sp(id);if(VIEW==='refs'){watch();render()}};
+})();

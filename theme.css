@@ -578,3 +578,14 @@ button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s 
 #cvpanel .cvedb input[type=range]{width:100%}
 #cvpanel .cvchk{display:flex!important;align-items:center;gap:6px}
 #cvpanel .cvph{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cvph label{cursor:pointer}
+
+/* ===== конкуренты и референсы ===== */
+#v-refs .histt tr.clk{cursor:pointer}#v-refs .histt tr.clk:hover td{background:var(--soft,rgba(127,127,127,.08))}
+.rfchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rfchips .chip{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--hair)}
+.rfadd{display:grid;grid-template-columns:2fr 1fr 1.5fr auto;gap:8px;margin:10px 0}.rfadd input{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--ink);min-width:0}
+.rflist{display:grid;gap:8px;margin-top:10px}
+.rfrow{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;text-align:left;padding:8px;border-radius:12px;border:1px solid var(--hair);background:none;color:inherit;font:inherit;cursor:pointer}
+.rfth{width:54px;height:96px;border-radius:8px;overflow:hidden;background:var(--soft,rgba(127,127,127,.15))}.rfth img{width:100%;height:100%;object-fit:cover}
+.rfrow small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
+.rfed{display:grid;gap:8px}.rfed label{display:grid;gap:4px;font-size:12.5px;color:var(--ink-2)}.rfed textarea,.rfed select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--ink)}
+@media (max-width:900px){.rfadd{grid-template-columns:1fr}}
