@@ -334,7 +334,9 @@ function clientName(){return (CL[CUR]&&CL[CUR].name)||(PROJ[CUR]&&PROJ[CUR].name
 function isOwner(){return window.FB&&FB.isOwner}
 
 /* --- переключение клиента --- */
-function setProject(id){CUR=id;try{localStorage.setItem('kp-proj',id)}catch(_){}
+// Склад показывает ролики только выбранного клиента: у роликов без пометки клиента — Костя
+var LIVE_ALL=null;const mineReels=()=>LIVE_ALL?LIVE_ALL.filter(r=>(r.client||'ko')===CUR):null;
+function setProject(id){CUR=id;try{localStorage.setItem('kp-proj',id)}catch(_){}if(LIVE_ALL)LIVE=mineReels();
   const hasStats=!!PROJ[id];
   if(hasStats) setProjectStats(id);
   document.querySelectorAll('.proj').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
@@ -547,7 +549,7 @@ function renderSettings(){const el=document.getElementById('stwrap');
 window.__crm={clients:l=>{CL={};l.forEach(c=>CL[c.id]=c);if(!CL[CUR]&&!PROJ[CUR])CUR=Object.keys(CL)[0]||'ko';renderCRM()},
   tasks:l=>{TASKS=l;renderCRM();const d=document.getElementById('drawer');if(!d.hidden&&d.querySelector('#t_cl')){/* keep open */}},
   notes:l=>{NOTES=l;renderCRM()},scripts:l=>{SCRIPTS=l;renderCRM()},people:p=>{if(p&&p.length)PEOPLE=p},
-  reels:l=>{LIVE=l.map(r=>({...r,key:r._doc}));renderQueue();if(VIEW==='overview')renderOverview()}};
+  reels:l=>{LIVE_ALL=l.map(r=>({...r,key:r._doc}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview()}};
 
 let start='ko';try{start=localStorage.getItem('kp-proj')||'ko'}catch(_){}
 setProjectStats('ko');setProject(start);goView('overview');
