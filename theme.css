@@ -379,3 +379,4 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .mdview .mdtbl{overflow-x:auto;margin:0 0 12px}.mdview table{border-collapse:collapse;font-size:14px;min-width:100%}
 .mdview th,.mdview td{border:1px solid var(--hair);padding:6px 8px;text-align:left;vertical-align:top}.mdview th{background:var(--field);font-weight:600}
 .mdedit{margin-right:8px}
+.anl p{margin:0 0 8px;line-height:1.5}.capbox{border:1px solid var(--hair);border-radius:12px;padding:10px 12px;margin:8px 0}.capbox small{color:var(--ink-3)}.capbox .btn{margin-top:8px}

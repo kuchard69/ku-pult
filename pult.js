@@ -66,7 +66,7 @@ function bar(x,target){const t=target?`<u style="left:${Math.min(target,3)/3*100
 const help=(id,text)=>`<button type="button" class="q" aria-expanded="false" data-help="${id}" aria-label="Что это">?</button><div class="help" id="h-${id}" hidden>${text}</div>`;
 
 function verdictText(p){
-  if(p.pending){const h=(new Date('2026-10-14T12:00:00')-p.dt)/36e5;return h<48?['Ждём данные','Статистика появится через 48 часов после выхода.']:['Статистика не снята','Прошло больше 48 часов, а данных нет: робот не смог их снять (ключ Instagram или выгрузка). Проверить статус робота.']}
+  if(p.pending){const h=(Date.now()-p.dt)/36e5;return h<48?['Ждём данные','Статистика появится через 48 часов после выхода.']:['Статистика не снята','Прошло больше 48 часов, а данных нет: робот не смог их снять (ключ Instagram или выгрузка). Проверить статус робота.']}
   if(p.v==='none')return['Почти не показали','Охват меньше 200. Перезалить пробным в другой день.'];
   const b=bestKey(p),w=worstKey(p);
   if(p.v==='good'){
@@ -215,7 +215,7 @@ function openCard(p,row){document.querySelectorAll('.lrow.sel').forEach(r=>r.cla
     if((p.dur||0)>45&&(p.att||1)<1)recs.push(['Задача: сократить','Убрать повторы и паузы, цель 30–45 секунд.'])}
   const funnel=(!p.pending&&p.fol!=null)?`<div class="sec"><h4>Воронка ролика</h4>${[['Увидели',p.reach,null],['Переслали',p.sh,p.sh/p.reach],['Сохранили',p.sv,p.sv/p.reach],['Подписались',p.fol,p.fol/p.reach]].map(([a,n,r])=>`<div class="frow"><span>${a}</span><b>${fmt(n)}</b><small>${r==null?'':dec(r*100)+'% от увидевших'}</small></div>`).join('')}<div class="frow"><span>Написали, купили</span><b>?</b><small>нужны данные директа или автоворонки</small></div></div>`:'';
   const tr=p.transcript?(p.demo?`<p class="sub" style="margin:0 0 8px"><span class="ex2">пример визуализации</span> Кривая условная, расшифровка настоящая. Красным — фразы, на которых в примере уходят люди.</p>${retentionDemo(p)}`:
-    `<p class="sub" style="margin:0 0 8px">Расшифровка настоящая. Загрузи скриншот графика удержания из приложения — кривая ляжет на эти фразы.</p><button class="btn ghost" type="button">Загрузить скриншот удержания</button><div class="words">${p.transcript.map(([t,txt])=>`<span><span class="t">${ts(t)}</span>${esc(txt)}</span>`).join(' ')}</div>`):
+    `<p class="sub" style="margin:0 0 8px">Расшифровка с тайм-кодами. Кривой удержания по секундам Instagram через API не отдаёт, поэтому здесь только текст.</p><div class="words">${p.transcript.map(([t,txt])=>`<span><span class="t">${ts(t)}</span>${esc(txt)}</span>`).join(' ')}</div>`):
     `<p class="sub" style="margin:0">Расшифровка появится, когда робот обработает видео.</p>`;
   const d=document.getElementById('drawer');
   d.innerHTML=`<div class="dhead"><div class="cv">${p.img?`<img src="${p.img}" alt="">`:''}</div><div style="min-width:0"><span class="pill v-${p.v}">${ST[p.v]}</span><h3 id="dTitle">${esc(p.cap||'Без подписи')}</h3><div class="sub">${p.dt.toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${p.dur?Math.round(p.dur)+' с':'—'}${p.type?' · '+esc(p.type):''}${p.format?' · '+esc(p.format):''} · <a href="https://www.instagram.com/reel/${p.code}/" target="_blank" rel="noopener">Instagram ↗</a></div>${p.topic?`<p class="sub" style="margin:6px 0 0">${esc(p.topic)}</p>`:''}</div><button class="close" type="button" id="dClose" aria-label="Закрыть">×</button></div>
