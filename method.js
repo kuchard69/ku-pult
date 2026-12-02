@@ -7,9 +7,9 @@ let M=[],W=null,OPEN=null,EDIT=null,T=null;
 function setup(){if(document.getElementById('v-method'))return;
   const sec=document.createElement('section');sec.className='view';sec.id='v-method';sec.hidden=true;sec.innerHTML='<div id="mtwrap"></div>';
   const vs=document.querySelectorAll('.view');vs[vs.length-1].insertAdjacentElement('afterend',sec);
-  const nav=document.getElementById('nav'),after=nav&&nav.querySelector('[data-v="passport"]');const b=document.createElement('button');b.type='button';b.dataset.v='method';
+  const nav=document.getElementById('nav'),after=nav&&(nav.querySelector('[data-v="reflib"]')||nav.querySelector('[data-v="library"]'));const b=document.createElement('button');b.type='button';b.dataset.v='method';
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 15h8M8 7h4"/></svg><span>Методология</span>';
-  after?after.insertAdjacentElement('beforebegin',b):nav&&nav.append(b);b.onclick=()=>goView('method');if(typeof TT2!=='undefined')TT2.method='Методология'}
+  after?after.insertAdjacentElement('afterend',b):nav&&nav.append(b);b.onclick=()=>goView('method');if(typeof TT2!=='undefined')TT2.method='Методология'}
 function render(){const el=document.getElementById('mtwrap');if(!el)return;const md=window.mdHTML||(s=>'<pre>'+esc(s)+'</pre>');
   el.innerHTML=`<div class="panel glass"><div class="ph"><h2>Методология</h2><span class="cn">${M.length}</span></div>
    <p class="m">Общая система работы для всех клиентов. Читай и правь прямо здесь: «Изменить» открывает текст, сохраняется само. Разделы, которые ты правил, отмечены</p>

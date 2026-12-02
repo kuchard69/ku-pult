@@ -4,18 +4,28 @@
    Claude разбирает: форматы, чем продаёт, сильные и слабые стороны, золотые темы, чему учиться и в чём превзойти, идеи для клиента.
    Референсы — общая библиотека: ссылка на ролик + ник автора (или файл на Google Диске) → расшифровка, кадры первых секунд,
    разбор по таблице насмотренности (первые 3 секунды, ВИСП, проблема, ступень Ханта, CTA) и категориям Роберта.
-   Любую графу можно поправить — правка запоминается, и следующие разборы учитывают твой взгляд */
+   Любую графу можно поправить — правка запоминается, и следующие разборы учитывают твой взгляд.
+   Библиотека референсов — отдельно от клиентов (refs с lib:true, без клиента): общая насмотренность Роберта.
+   Из неё референс применяется к клиенту (копия у клиента + разбор с его паспортом), а удачный референс клиента отправляется в библиотеку */
 (function(){
-let COMP=[],REFS=[],WC=null,WCC=null,WR=null,TAB='comp';
+let COMP=[],REFS=[],WC=null,WCC=null,WR=null,TAB='comp',LIBR=[],WL=null,LQ='',LS='new';
 const CATS=['тема','визуал','характер','тон','креатив','повтор'];
 const HUNT=['','1 — всё ок, проблемы не видит','2 — есть проблема, не знает о ней','3 — знает, но не парится','4 — парится, ищет решение','5 — ищет, с кем решать','6 — готов платить'];
 const fmt=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(1).replace('.0','')+' млн':n>=1e3?Math.round(n/1e3)+' тыс':String(n);
 function setup(){if(document.getElementById('v-refs'))return;
   const sec=document.createElement('section');sec.className='view';sec.id='v-refs';sec.hidden=true;sec.innerHTML='<div id="rfwrap"></div>';
   const vs=document.querySelectorAll('.view');vs[vs.length-1].insertAdjacentElement('afterend',sec);
-  const nav=document.getElementById('nav'),after=nav&&nav.querySelector('[data-v="library"]');const b=document.createElement('button');b.type='button';b.dataset.v='refs';
+  const nav=document.getElementById('nav'),after=nav&&(nav.querySelector('[data-v="gloss"]')||nav.querySelector('[data-v="library"]'));const b=document.createElement('button');b.type='button';b.dataset.v='refs';
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Конкуренты и референсы</span>';
-  after?after.insertAdjacentElement('beforebegin',b):nav&&nav.append(b);b.onclick=()=>goView('refs');if(typeof TT2!=='undefined')TT2.refs='Конкуренты и референсы'}
+  after?after.insertAdjacentElement('beforebegin',b):nav&&nav.append(b);b.onclick=()=>goView('refs');if(typeof TT2!=='undefined')TT2.refs='Конкуренты и референсы';
+  // библиотека референсов — в группе «Общее для всех клиентов», рядом с библиотекой мозга
+  const s2=document.createElement('section');s2.className='view';s2.id='v-reflib';s2.hidden=true;s2.innerHTML='<div id="rlwrap"></div>';sec.insertAdjacentElement('afterend',s2);
+  const lb=nav&&nav.querySelector('[data-v="library"]'),b2=document.createElement('button');b2.type='button';b2.dataset.v='reflib';
+  b2.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/></svg><span>Библиотека референсов</span>';
+  lb?lb.insertAdjacentElement('afterend',b2):nav&&nav.append(b2);b2.onclick=()=>goView('reflib');if(typeof TT2!=='undefined')TT2.reflib='Библиотека референсов';
+  try{SHORT.reflib='Референсы'}catch(_){}}
+function wlib(){if(!WL)WL=FB.watch('refs',l=>{LIBR=l;if(VIEW==='reflib')renderLib()},null,[['lib','==',true]])}
+const findRef=id=>REFS.find(x=>x.id===id)||LIBR.find(x=>x.id===id);
 function watch(){if(WCC!==CUR){if(WC)WC();WCC=CUR;WC=FB.watch('competitors',l=>{COMP=l.sort((a,b)=>((b.stats||{}).followers||0)-((a.stats||{}).followers||0));if(VIEW==='refs')render()},null,[['client','==',CUR]])}
   if(!WR)WR=FB.scoped('refs',l=>{REFS=l.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));if(VIEW==='refs')render()})}
 async function job(type,extra,st){if(!isOwner()){cToast('Запускать может только Роберт');return null}const jid=type+'_'+Date.now().toString(36);
@@ -59,30 +69,62 @@ function openComp(id){const c=COMP.find(x=>x.id===id);if(!c)return;const a=c.ana
   const ib=document.getElementById('rfcidea');if(ib)ib.onclick=async()=>{ib.disabled=true;for(const t of a.ideas)await FB.add('scripts',{client:CUR,title:t,status:'idea',text:'Из разбора конкурента @'+c.username,source:'competitor',createdAt:new Date().toISOString()});cToast('Идеи добавлены в «Сценарии»');ib.textContent='Добавлено'};
   document.getElementById('rfcdel').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно убрать?';return}await FB.del('competitors/'+c.id);closeCard();cToast('Убрано')}}
 
-function openRef(id){const r=REFS.find(x=>x.id===id);if(!r)return;const a=JSON.parse(JSON.stringify(r.analysis||{})),s=r.stats||{},d=document.getElementById('drawer');a.cats=a.cats||{};a.visp=a.visp||{};
+function openRef(id){const r=findRef(id);if(!r)return;const a=JSON.parse(JSON.stringify(r.analysis||{})),s=r.stats||{},d=document.getElementById('drawer');a.cats=a.cats||{};a.visp=a.visp||{};
   const F=(k,lab,rows)=>`<label>${lab}<textarea data-a="${k}" rows="${rows||2}">${esc(k.includes('.')?(a[k.split('.')[0]]||{})[k.split('.')[1]]||'':Array.isArray(a[k])?a[k].join('\n'):a[k]||'')}</textarea></label>`;
   d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="pill v-mid">референс</span><h3 id="dTitle">${esc(a.topic||r.note||'Референс')}</h3><p class="m"><a href="${esc(r.url)}" target="_blank" rel="noopener">Открыть ролик</a>${r.username?' · @'+esc(r.username):''}</p></div><button class="close" type="button" id="dClose">×</button></div>
    ${r.error?`<div class="sec"><p class="bad">Не разобрался: ${esc(r.error)}</p></div>`:''}${r.noVideo?`<div class="sec"><p class="m">${esc(r.noVideo)}</p></div>`:''}
-   <div class="sec"><p class="m">${s.views!=null?`${fmt(s.views)} просмотров за ${s.age} дн. — ${fmt(s.vpd)} в день · лайков ${fmt(s.likes)} · комментариев ${fmt(s.com)}${s.followers?` · у автора ${fmt(s.followers)} подписчиков`:''}`:'Цифр нет: ролик не из Instagram или автор не найден'}</p></div>
-   <div class="sec rfed"><p class="m">Поправь любую графу — правка запомнится, и следующие разборы будут её учитывать</p>
+   <div class="sec"><p class="m">${s.views!=null?`${fmt(s.views)} просмотров${s.age?` за ${s.age} дн.`:''}${s.vpd?` — ${fmt(s.vpd)} в день`:''} · лайков ${fmt(s.likes)} · комментариев ${fmt(s.com)}${s.followers?` · у автора ${fmt(s.followers)} подписчиков`:''}`:'Цифр нет: ролик не из Instagram или автор не найден'}</p></div>
+   <div class="sec rfed"><p class="m">${r.lib&&!isOwner()?'Разбор из общей библиотеки. Править его может Роберт':'Поправь любую графу — правка запомнится, и следующие разборы будут её учитывать'}</p>
     ${F('topic','Тема',1)}${F('format','Формат',1)}${F('first3','Первые 3 секунды',2)}
     <div class="grid2">${['В','И','С','П'].map(k=>F('visp.'+k,{В:'Выгода',И:'Интрига',С:'Срочность',П:'Причастность'}[k],2)).join('')}</div>
     ${F('problem','Проблема зрителя',2)}<label>Ступень Ханта<select data-a="hunt">${HUNT.map((t,i)=>`<option value="${i||''}"${+a.hunt===i&&i?' selected':''}>${t||'—'}</option>`).join('')}</select></label>${F('cta','Призыв',1)}
     <div class="grid2">${CATS.map(k=>F('cats.'+k,k[0].toUpperCase()+k.slice(1)+(k==='повтор'?': можно ли один в один':''),2)).join('')}</div>
-    ${F('why','Почему набрал',3)}${F('take','Что взять нашему клиенту — по строке',3)}<span class="m" id="rfsv"></span></div>
+    ${F('why','Почему набрал',3)}${F('take',r.lib?'Что можно взять: тема, формат, подача, визуал — по строке':'Что взять нашему клиенту — по строке',3)}<span class="m" id="rfsv"></span></div>
    ${r.transcript?`<div class="sec"><details><summary>Расшифровка</summary><div class="captext" style="white-space:pre-wrap;max-height:40vh;overflow:auto">${esc(r.transcript)}</div></details></div>`:''}
-   <div class="sec"><div class="crbtns"><button class="btn ghost" type="button" id="rfre">Разобрать заново</button>${(a.take||[]).length?'<button class="btn ghost" type="button" id="rftake">В сценарии</button>':''}<button class="btn ghost" type="button" id="rfdel">Удалить</button></div><p class="m" id="rfst2"></p></div>`;
+   ${r.lib&&isOwner()?`<div class="sec"><h4>Применить к клиенту</h4><p class="m">Референс скопируется в «Конкуренты и референсы» клиента, и Claude разберёт его заново с паспортом клиента: что взять именно ему</p>
+     <div class="addrow"><select id="rfto">${Object.keys(CL).sort((x,y)=>(CL[x].order||99)-(CL[y].order||99)).map(id=>`<option value="${esc(id)}"${id===CUR?' selected':''}>${esc(CL[id].name||id)}</option>`).join('')}</select><button class="btn" type="button" id="rfapply">Применить</button></div></div>`:''}
+   <div class="sec"><div class="crbtns">${isOwner()?'<button class="btn ghost" type="button" id="rfre">Разобрать заново</button>':''}${!r.lib&&(a.take||[]).length?'<button class="btn ghost" type="button" id="rftake">В сценарии</button>':''}${!r.lib&&isOwner()?`<button class="btn ghost" type="button" id="rftolib"${r.libCopy?' disabled':''}>${r.libCopy?'Уже в библиотеке':'В общую библиотеку'}</button>`:''}${isOwner()?'<button class="btn ghost" type="button" id="rfdel">Удалить</button>':''}</div><p class="m" id="rfst2"></p></div>`;
   d.hidden=false;document.getElementById('dClose').onclick=closeCard;
+  if(r.lib&&!isOwner())d.querySelectorAll('[data-a]').forEach(i=>i.disabled=true); // общую библиотеку правит только Роберт
   let t=null;d.querySelectorAll('[data-a]').forEach(i=>i.oninput=i.onchange=()=>{const k=i.dataset.a,v=k==='take'?i.value.split('\n').map(x=>x.trim()).filter(Boolean):k==='hunt'?(+i.value||null):i.value;
     if(k.includes('.')){const [p,q]=k.split('.');a[p]={...(a[p]||{}),[q]:v}}else a[k]=v;
     clearTimeout(t);t=setTimeout(async()=>{const auto=r.auto||{};const get=(o,k)=>k.includes('.')?(o[k.split('.')[0]]||{})[k.split('.')[1]]:o[k];
       const was=get(auto,k),now=get(a,k),fixes=(r.fixes||[]).filter(f=>f.field!==k);if(JSON.stringify(was)!==JSON.stringify(now)&&was!=null)fixes.push({field:k,was,now,at:new Date().toISOString()});
       await FB.update('refs/'+r.id,{analysis:a,fixes,hasFixes:fixes.length>0});r.fixes=fixes;const sv=document.getElementById('rfsv');if(sv)sv.textContent='сохранено'+(fixes.length?` · правок запомнено: ${fixes.length}`:'')},700)});
-  document.getElementById('rfre').onclick=()=>job('reference',{ref:r.id},document.getElementById('rfst2'));
+  const re=document.getElementById('rfre');if(re)re.onclick=()=>job('reference',{ref:r.id},document.getElementById('rfst2'));
+  // библиотека → клиент: копия у клиента и новый разбор уже с его паспортом
+  const ap=document.getElementById('rfapply');if(ap)ap.onclick=async()=>{const to=document.getElementById('rfto').value;ap.disabled=true;
+    const c=await FB.add('refs',{client:to,url:r.url,username:r.username||'',note:r.note||'',thumb:r.thumb||'',fromLib:r.id,createdAt:new Date().toISOString(),by:FB.email});
+    await job('reference',{ref:c.id},document.getElementById('rfst2'));cToast('Скопировано клиенту «'+((CL[to]||{}).name||to)+'», Claude разбирает под него');ap.textContent='Применено'};
+  // клиент → библиотека: копия без клиента и без советов под клиента
+  const tl=document.getElementById('rftolib');if(tl)tl.onclick=async()=>{tl.disabled=true;const an={...a};delete an.take;
+    const l=await FB.add('refs',{lib:true,url:r.url,username:r.username||'',note:r.note||'',thumb:r.thumb||'',analysis:an,auto:an,stats:r.stats||{},transcript:r.transcript||'',fromClient:r.client||'',createdAt:new Date().toISOString(),by:FB.email});
+    await FB.update('refs/'+r.id,{libCopy:l.id});cToast('Референс в общей библиотеке');tl.textContent='Уже в библиотеке'};
   const tk=document.getElementById('rftake');if(tk)tk.onclick=async()=>{tk.disabled=true;for(const x of a.take)await FB.add('scripts',{client:r.client||CUR,title:x,status:'idea',text:'Из референса: '+r.url,source:'ref',createdAt:new Date().toISOString()});cToast('Добавлено в «Сценарии»');tk.textContent='Добавлено'};
-  document.getElementById('rfdel').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить?';return}await FB.del('refs/'+r.id);closeCard();cToast('Удалено')}}
+  const dl=document.getElementById('rfdel');if(dl)dl.onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить?';return}await FB.del('refs/'+r.id);closeCard();cToast('Удалено')}}
+
+function renderLib(){const el=document.getElementById('rlwrap');if(!el)return;const q=LQ.toLowerCase().replace(/ё/g,'е');
+  const txt=r=>{const a=r.analysis||{};return [a.topic,a.format,a.first3,a.why,r.note,r.username,...Object.values(a.cats||{}),...Object.values(a.visp||{})].join(' ').toLowerCase().replace(/ё/g,'е')};
+  let list=LIBR.filter(r=>!q||txt(r).includes(q));
+  list=list.sort(LS==='speed'?(x,y)=>((y.stats||{}).vpd||0)-((x.stats||{}).vpd||0):(x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''));
+  const fm={};LIBR.forEach(r=>{const f=((r.analysis||{}).format||'').trim();if(f)fm[f]=(fm[f]||0)+1});
+  el.innerHTML=`<div class="panel glass"><div class="ph"><h2>Библиотека референсов</h2><span class="cn">${LIBR.length}</span></div>
+   <p class="m">Общая насмотренность, не привязана к клиентам. Добавляешь ролик — Claude делает расшифровку, кадры первых секунд и разбор по таблице насмотренности Велижанина (заход, ВИСП, ступень Ханта, почему набрал). Отсюда референс применяется к любому клиенту</p>
+   ${isOwner()?`<form class="rfadd" id="rladd"><input id="rlu" placeholder="Ссылка на ролик Instagram или файл на Google Диске"><input id="rln" placeholder="@ник автора (для Instagram)"><input id="rlt" placeholder="Заметка: чем зацепил"><button class="btn" type="submit">Добавить и разобрать</button></form><p class="m" id="rlst"></p>`:''}
+   <div class="toolbar" style="margin-top:12px"><input id="rlq" placeholder="Поиск: тема, формат, заход, визуал" value="${esc(LQ)}" style="flex:1;min-width:0"><div class="seg2"><button type="button" data-ls="new" class="${LS==='new'?'on':''}">Новые</button><button type="button" data-ls="speed" class="${LS==='speed'?'on':''}">Быстрее набирают</button></div></div>
+   ${Object.keys(fm).length?`<div class="rfchips" style="margin-top:10px">${Object.entries(fm).sort((x,y)=>y[1]-x[1]).slice(0,16).map(([f,n])=>`<button type="button" class="chip" data-lf="${esc(f)}">${esc(f)} <b>${n}</b></button>`).join('')}</div>`:''}
+   <div class="rflist">${list.map(r=>{const a=r.analysis||{},s=r.stats||{};return `<button type="button" class="rfrow" data-ref="${esc(r.id)}"><span class="rfth">${r.thumb?`<img src="${esc(r.thumb)}" alt="">`:''}</span>
+     <span><b>${esc(a.topic||r.note||r.url||'референс')}</b><small>${esc([a.format,r.username?'@'+r.username:'',s.views!=null?fmt(s.views)+' просм.':'',s.vpd?fmt(s.vpd)+' в день':'',r.error?'ошибка':!r.analysis?'разбирается…':''].filter(Boolean).join(' · '))}</small>
+     <span class="rfchips">${CATS.filter(k=>(a.cats||{})[k]).slice(0,3).map(k=>`<span class="chip">${esc(k)}: ${esc(String(a.cats[k]).slice(0,40))}</span>`).join('')}</span></span></button>`}).join('')||`<p class="m">${LIBR.length?'Ничего не нашлось':'Пока пусто. Добавь первый ролик, который зацепил'}</p>`}</div></div>`;
+  const f=el.querySelector('#rladd');if(f)f.onsubmit=async e=>{e.preventDefault();const url=el.querySelector('#rlu').value.trim();if(!url){cToast('Вставь ссылку');return}
+    const r=await FB.add('refs',{lib:true,url,username:el.querySelector('#rln').value.trim().replace(/^@/,''),note:el.querySelector('#rlt').value.trim(),createdAt:new Date().toISOString(),by:FB.email});
+    await job('reference',{ref:r.id},el.querySelector('#rlst'));['#rlu','#rln','#rlt'].forEach(x=>el.querySelector(x).value='')};
+  const qi=el.querySelector('#rlq');let qt=null;qi.oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{LQ=qi.value;const p=qi.selectionStart;renderLib();const n=document.getElementById('rlq');n.focus();n.setSelectionRange(p,p)},250)};
+  el.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{LS=b.dataset.ls;renderLib()});
+  el.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{LQ=LQ===b.dataset.lf?'':b.dataset.lf;renderLib()});
+  el.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>openRef(b.dataset.ref))}
 
 setup();
-const gv=window.goView;window.goView=function(v){gv(v);if(v==='refs'){watch();render()}};
+const gv=window.goView;window.goView=function(v){gv(v);if(v==='refs'){watch();render()}if(v==='reflib'){wlib();renderLib()}};
 const sp=window.setProject;if(sp)window.setProject=function(id){sp(id);if(VIEW==='refs'){watch();render()}};
 })();

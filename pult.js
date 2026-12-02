@@ -355,7 +355,7 @@ function goView(v){if(STATS_VIEWS.includes(v)&&!PROJ[CUR])v='overview';VIEW=v;do
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);closeCard();setTitle();renderCRM()}
 const TT2={overview:'Обзор',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',settings:'Настройки'};
 function setTitle(){const t=document.getElementById('title'),s=document.getElementById('subtitle');
-  if(TT2[VIEW]){t.textContent=TT2[VIEW];s.textContent=VIEW==='settings'?'Доступ команды, копия данных':clientName();return}
+  if(TT2[VIEW]){t.textContent=TT2[VIEW];s.textContent=VIEW==='settings'?'Доступ команды, копия данных':['library','reflib','method'].includes(VIEW)?'Общее для всех клиентов':clientName();return}
   t.textContent=TT[VIEW][0];s.textContent=TT[VIEW][1]()}
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&TT2[b.dataset.v])goView(b.dataset.v)},true);
 

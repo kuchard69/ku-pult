@@ -7,10 +7,10 @@
 (function(){
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toISOString().slice(0,10);
-const NAMES={overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',calendar:'Календарь',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки'};
+const NAMES={overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',calendar:'Календарь',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки',reflib:'Библиотека референсов',method:'Методология',refs:'Конкуренты и референсы',today:'Сегодня',carousels:'Карусели',reports:'Отчёты',unpack:'Распаковка и биография'};
 
 /* ---------- 1. меню группами со счётчиками ---------- */
-const GROUPS=[['Работа',['overview','tasks','notes','scripts']],['Контент',['calendar','queue','pipe','cockpit','formats']],['Проект',['passport','library','gloss']],['',['settings']]];
+const GROUPS=[['Работа',['overview','tasks','notes','scripts']],['Контент',['calendar','queue','pipe','cockpit','formats']],['Проект',['passport','gloss']],['Общее для всех клиентов',['library']],['',['settings']]];
 function groupNav(){const nav=$('#nav');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped=1;
   GROUPS.forEach(([t,ks])=>{if(t){const h=document.createElement('div');h.className='navgrp';h.textContent=t;nav.append(h)}else{const h=document.createElement('div');h.className='navgrp sep';nav.append(h)}
     ks.forEach(k=>{const b=nav.querySelector(`[data-v="${k}"]`);if(b)nav.append(b)})});
@@ -28,7 +28,7 @@ function badges(){const nav=$('#nav');if(!nav)return;const set=(k,n,bad,title)=>
 /* ---------- 2. хлебные крошки ---------- */
 function crumbs(){const top=$('main .top > div');if(!top)return;let c=top.querySelector('.crumbs');
   if(!c){c=document.createElement('nav');c.className='crumbs';c.setAttribute('aria-label','Где я');const h1=top.querySelector('h1');top.insertBefore(c,h1)}
-  const cl=(typeof CL!=='undefined'&&CL[CUR])||{};const name=cl.name||(typeof PROJ!=='undefined'&&PROJ[CUR]?PROJ[CUR].name:CUR);
+  const cl=(typeof CL!=='undefined'&&CL[CUR])||{};const name=['library','reflib','method'].includes(VIEW)?'Общее для всех клиентов':(cl.name||(typeof PROJ!=='undefined'&&PROJ[CUR]?PROJ[CUR].name:CUR));
   c.innerHTML=`<a href="#" data-cr="client">${esc(name)}</a><span aria-hidden="true">›</span><span>${esc(NAMES[VIEW]||'')}</span>`;
   c.querySelector('[data-cr]').onclick=e=>{e.preventDefault();goView('overview')}}
 
