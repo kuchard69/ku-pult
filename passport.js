@@ -200,4 +200,5 @@ const ro=window.renderOverview;window.renderOverview=function(){ro();const el=do
 
 const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='passport'&&!EDITING)renderPassport()};
 if(VIEW==='passport')renderPassport();
+window.openRubric=openRubric;
 })();

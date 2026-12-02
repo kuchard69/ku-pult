@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, onSnapshot, getDocs, writeBatch, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, onSnapshot, getDocs, writeBatch, runTransaction, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyAOjBkkfFgweMCtVklI-MkLP64S7dxPY6g',
@@ -65,7 +65,26 @@ async function loadBlobs() {
   return { RAW: get('RAW'), BLOG: get('BLOG'), KO: get('KO') };
 }
 
-function watch(c, cb) { onSnapshot(collection(db, c), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), _doc: d.id }))), e => console.warn(c, e.code)); }
+// живая подписка на коллекцию. Если база отказала (дневной лимит, обрыв сети), подписка не умирает молча:
+// пульт показывает плашку и сам переподключается — сначала через 20 секунд, потом реже, до 10 минут
+const WERR = {};
+function dbBanner() {
+  let b = document.getElementById('dbwarn'); const bad = Object.keys(WERR);
+  if (!bad.length) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'dbwarn'; document.body.append(b); }
+  const quota = bad.some(k => WERR[k] === 'resource-exhausted');
+  b.textContent = quota ? 'База Firebase исчерпала дневной бесплатный лимит. Твои правки сохраняются в браузере и уйдут в базу сами, когда лимит обновится (в 12:00 по Дубаю). Пульт переподключится сам'
+                        : 'Нет связи с базой. Правки сохраняются в браузере и уйдут сами, пульт переподключится';
+}
+function watch(c, cb, since) {
+  let delay = 20000;
+  const sub = () => {
+    const ref = since ? query(collection(db, c), where(since[0], '>=', new Date(Date.now() - since[1]).toISOString())) : collection(db, c);
+    const un = onSnapshot(ref, { includeMetadataChanges: false }, s => { delay = 20000; if (WERR[c]) { delete WERR[c]; dbBanner(); } cb(s.docs.map(d => ({ id: d.id, ...d.data(), _doc: d.id }))); },
+      e => { console.warn(c, e.code); WERR[c] = e.code; dbBanner(); try { un(); } catch (_) {} setTimeout(sub, delay); delay = Math.min(delay * 2, 600000); });
+  };
+  sub();
+}
 
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.append(s); }); }
 
@@ -89,7 +108,7 @@ async function start(user) {
   }
   window.RAW = b.RAW; window.BLOG = b.BLOG; window.KO = b.KO;
   try { const ap = await FB.get('config/app'); window.__people = ap && ap.people; } catch (_) {}
-  await loadScript('pult.js?v=5'); FB.watch = watch; await loadScript('ui.js?v=10'); await loadScript('passport.js?v=11'); await loadScript('brain.js?v=4'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=7'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=3');
+  await loadScript('pult.js?v=5'); FB.watch = watch; await loadScript('ui.js?v=10'); await loadScript('passport.js?v=12'); await loadScript('brain.js?v=5'); await loadScript('library.js?v=2'); await loadScript('tasks.js?v=5'); await loadScript('pipeline.js?v=7'); await loadScript('scripts.js?v=1'); await loadScript('formats.js?v=4'); await loadScript('nav.js?v=1');
   gate.hidden = true;
   if (window.__people) window.__crm.people(window.__people);
   watch('clients', window.__crm.clients); watch('tasks', window.__crm.tasks);

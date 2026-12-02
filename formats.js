@@ -117,4 +117,5 @@ function newScript(st){const d=document.getElementById('drawer');const r=((CL[CU
 
 const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='formats')renderFormats()};
 if(VIEW==='formats')renderFormats();if(VIEW==='scripts')renderScripts();
+window.openFmtCard=openFmtCard;
 })();

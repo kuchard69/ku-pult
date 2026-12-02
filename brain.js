@@ -1,7 +1,7 @@
 /* KU Пульт — мозг: мгновенные задачи для Claude через мост на Маке */
 (function(){
 let JOBS=[],BST=null;const waiters={},applying=new Set();
-const online=()=>!!(BST&&BST.online&&BST.at&&Date.now()-Date.parse(BST.at)<70000);
+const online=()=>!!(BST&&BST.online&&BST.at&&Date.now()-Date.parse(BST.at)<11*60000);
 const OUT=`
 
 В самом конце добавь блок для пульта строго в таком виде, без оформления:
@@ -31,7 +31,7 @@ window.askBrain=async function(job,onDone){if(!isOwner()){cToast('Мозг за�
 FB.watch('jobs',l=>{JOBS=l;for(const j of l){if(j.status==='done'&&!j.applied&&(j.type==='note'||j.type==='audio')&&j.note&&isOwner()&&!applying.has(j.id)){applying.add(j.id);delete waiters[j.id];FB.claim('jobs/'+j.id,'applied').then(ok=>{if(ok)applyNote(j.note,j.result||'')}).catch(()=>{});continue}const w=waiters[j.id];if(w&&(j.status==='done'||j.status==='error')){delete waiters[j.id];
     if(j.status==='done')w(j.result||'',j);else cToast('Claude: '+(j.error||'ошибка'))}}
   document.querySelectorAll('[data-job]').forEach(el=>{const j=JOBS.find(x=>x.id===el.dataset.job);if(j)el.innerHTML=jobLine(j)});
-  if(VIEW==='settings')renderBrainPanel()});
+  if(VIEW==='settings')renderBrainPanel()},['createdAt',3*864e5]);
 FB.watch('bridge',l=>{BST=l.find(x=>x.id==='status')||null;document.querySelectorAll('.bst').forEach(e=>e.outerHTML=statusPill());if(VIEW==='settings')renderBrainPanel()});
 setInterval(()=>document.querySelectorAll('.bst').forEach(e=>e.outerHTML=statusPill()),30000);
 function statusPill(){return online()?`<span class="bst pill v-none" style="color:var(--good)">Мак в сети${BST.busy?' · Claude думает':''}</span>`:`<span class="bst pill v-bad">Мак не в сети</span>`}
