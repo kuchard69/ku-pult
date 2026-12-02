@@ -589,3 +589,18 @@ button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s 
 .rfrow small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
 .rfed{display:grid;gap:8px}.rfed label{display:grid;gap:4px;font-size:12.5px;color:var(--ink-2)}.rfed textarea,.rfed select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--ink)}
 @media (max-width:900px){.rfadd{grid-template-columns:1fr}}
+
+/* ===== методология, распаковка, биография ===== */
+.mttoc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mtsec .mdview{line-height:1.55}.mtsec .mdview .mdtbl{overflow-x:auto}.mtsec .mdview table{border-collapse:collapse;font-size:14px}.mtsec .mdview th,.mtsec .mdview td{border-bottom:1px solid var(--hair);padding:6px 8px;text-align:left;vertical-align:top}
+.mted{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.5;padding:12px;border-radius:12px;border:1px solid var(--hair);background:transparent;color:var(--ink);font-family:ui-monospace,Menlo,monospace}
+.uptabs{margin-bottom:12px}
+.upsrc{margin:10px 0;border:1px solid var(--hair);border-radius:12px;padding:8px 12px}.upsrc summary{cursor:pointer;font-weight:600}
+.upnotes{display:grid;gap:6px;margin:8px 0;max-height:280px;overflow-y:auto}
+.upn{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.upn small{display:block;color:var(--ink-3);font-size:12px}
+.upsrc label,.upq{display:grid;gap:4px}.upq{margin:10px 0}.upq b{font-size:14px}
+.upsrc textarea,.upq textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--ink)}
+.upquote{display:block;color:var(--ink-2);font-style:italic;font-size:12.5px;margin-top:2px}
+.upcore h3,.upcore h4{margin:14px 0 6px}.uppos{font-size:17px;font-weight:600}
+.upseg{padding:10px 12px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));margin:6px 0}
+.upstory{padding:10px 0;border-top:1px solid var(--hair)}.upstory label{display:flex;gap:8px;align-items:center;cursor:pointer}
