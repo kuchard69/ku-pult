@@ -5,7 +5,7 @@ let FMT=[];
 const ORIG={strategy:['из стратегии','good'],shoot:['родился на съёмке','wait'],other:['вне стратегии','none']};
 const MK=[['why','Зачем этот формат','Какую задачу проекта решает, почему именно сейчас'],['result','К чему приведёт','Что изменится через 1–3 месяца: охваты, подписчики, заявки, узнаваемость'],['viewer','Кто будет смотреть','Какая часть аудитории из паспорта и почему ей это интересно'],['payer','Кто будет платить','Кто из зрителей станет покупателем и за что'],['money','Как монетизируется','Какие продукты продаёт, куда ведёт призыв, сколько может принести'],['strategy','Как помогает стратегии','Какие цели, рубрики и воронки паспорта закрывает']];
 const SST={idea:'Идея',ready:'Готов к съёмке',shot:'Снят',edited:'Смонтирован',posted:'Выложен'};
-FB.watch('formats',l=>{FMT=l;if(VIEW==='formats')renderFormats();const d=document.getElementById('drawer');if(d&&!d.hidden&&d.dataset.fmt)openFmtCard(d.dataset.fmt,true)});
+FB.watch('formats',l=>{FMT=l;if(VIEW==='formats')renderFormats();const d=document.getElementById('drawer');if(d&&!d.hidden&&d.dataset.fmt&&!(document.activeElement&&d.contains(document.activeElement)&&document.activeElement.matches('[contenteditable],textarea,input')))openFmtCard(d.dataset.fmt,true)});
 const mine=()=>FMT.filter(f=>f.client===CUR);
 const byName=n=>mine().find(f=>(f.name||'').toLowerCase()===String(n||'').toLowerCase());
 const scriptsOf=n=>SCRIPTS.filter(s=>s.client===CUR&&s.format&&s.format.toLowerCase().includes(String(n).toLowerCase().replace(/[«»"]/g,'').slice(0,24)));
@@ -60,7 +60,7 @@ function openFmtCard(fid,keep){const f=mine().find(x=>(x._doc||x.id)===fid);if(!
   const sc=scriptsOf(f.name),rl=reelsOf(f.name);
   const rubs=((CL[CUR]||{}).passport||{}).rubrics||[];const ed=isOwner();
   const sec=(key,title,html,editVal,rows)=>`<div class="sec fsec" data-key="${key}"><div class="fsech"><h4>${title}</h4>${ed?`<button type="button" class="pedit" data-edit="${key}">Изменить</button>`:''}</div><div class="fsv">${html||'<p class="m">Пусто — нажми «Изменить»</p>'}</div><textarea class="wide fse" rows="${rows||4}" hidden>${esc(editVal||'')}</textarea><div class="fsea" hidden><button class="btn" type="button" data-save="${key}">Сохранить</button><button class="btn ghost" type="button" data-cancel="${key}">Отмена</button></div></div>`;
-  d.dataset.fmt=fid;d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><h3 id="dTitle" class="${ed?'fedit':''}" data-edit-title="1">${esc(f.name)}</h3>
+  d.dataset.fmt=fid;d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div><h3 id="dTitle" class="${ed?'fedit':''}" data-edit-title="1"${ed?' contenteditable="plaintext-only" spellcheck="false" title="Нажми и пиши — сохранится само"':''}>${esc(f.name)}</h3>
      <div class="fchips">${ed?`<select class="fchip" data-set="origin">${Object.entries(ORIG).map(([k,[t]])=>`<option value="${k}" ${f.origin===k?'selected':''}>${t}</option>`).join('')}</select>
       <select class="fchip" data-set="platform">${['Reels','YouTube','Reels и YouTube','Stories','Telegram'].map(x=>`<option ${f.platform===x?'selected':''}>${x}</option>`).join('')}</select>
       <select class="fchip" data-set="rubric"><option value="">Несколько рубрик</option>${rubs.map(x=>`<option ${f.rubric===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:`<span class="forig ${o[1]}">${o[0]}</span>`}</div></div><button class="close" type="button" id="dClose">×</button></div>
@@ -80,7 +80,9 @@ function openFmtCard(fid,keep){const f=mine().find(x=>(x._doc||x.id)===fid);if(!
   d.hidden=false;const g=x=>document.getElementById(x);g('dClose').onclick=closeCard;
   d.querySelectorAll('[data-sid]').forEach(b=>b.onclick=()=>openScript(b.dataset.sid));d.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>openLive(b.dataset.rk));
   d.querySelectorAll('[data-set]').forEach(sel=>sel.onchange=async()=>{await FB.update('formats/'+fid,{[sel.dataset.set]:sel.value});cToast('Сохранено')});
-  const tt=d.querySelector('[data-edit-title]');if(tt&&ed)tt.onclick=async()=>{const n=prompt('Название формата',f.name);if(n&&n.trim()){await FB.update('formats/'+fid,{name:n.trim()});cToast('Сохранено')}};
+  const tt=d.querySelector('[data-edit-title]');if(tt&&ed){// название правится прямо в заголовке: Enter или клик мимо — сохранить, Esc — вернуть как было
+    tt.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();tt.blur()}else if(e.key==='Escape'){tt.textContent=f.name;tt.blur()}};
+    tt.onblur=async()=>{const n=tt.textContent.replace(/\s+/g,' ').trim();if(!n){tt.textContent=f.name;return}if(n!==f.name){f.name=n;await FB.update('formats/'+fid,{name:n});cToast('Сохранено')}}}
   d.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const s=b.closest('.fsec');s.querySelector('.fsv').hidden=true;s.querySelector('.fse').hidden=false;s.querySelector('.fsea').hidden=false;s.querySelector('.fse').focus()});
   d.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>openFmtCard(fid));
   d.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save,v=b.closest('.fsec').querySelector('.fse').value;const ai={...(f.ai||{})};ai[k]=(k==='structure'||k==='rubrics')?v.split(/\n+/).map(x=>x.replace(/^\s*[-•\d.)]+\s*/,'').trim()).filter(Boolean):v.trim();await FB.update('formats/'+fid,{ai});cToast('Сохранено')});
