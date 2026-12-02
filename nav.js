@@ -55,6 +55,15 @@ const on=window.openNote;window.openNote=function(id){flush();on(id);const d=D()
     sv.hidden=true;const st=document.createElement('span');st.className='m asave';st.style.marginLeft='10px';sv.insertAdjacentElement('afterend',st);let tm=null;
     const run=()=>{tm=null;const v=ta.value;if(n)n.summary=v;const p=FB.update('notes/'+id,{summary:v});let ok=false;p.then(()=>{ok=true;st.textContent='Сохранено в '+hm()}).catch(e=>st.textContent='Не сохранилось: '+(e.code||e.message));setTimeout(()=>{if(!ok&&st.isConnected)st.textContent='Сохранено в браузере · уйдёт в базу, как только она ответит'},2500)};
     ta.addEventListener('input',()=>{st.textContent='Сохраняю…';clearTimeout(tm);tm=setTimeout(run,700)});d._flush=()=>{if(tm){clearTimeout(tm);run()}}}
+  // «Текст целиком» — это исходная запись встречи. Если её нет, честно пишем об этом, а не показываем пересказ
+  const det=[...d.querySelectorAll('details')].find(x=>/Текст целиком/.test(x.querySelector('summary')?.textContent||''));
+  if(det){const n0=NOTES.find(x=>x.id===id)||{};const box=det.querySelector('.captext');const t=(n0.text||'').trim();
+    const sum=det.querySelector('summary');
+    if(!t){sum.textContent='Исходная запись';box.innerHTML=`<p class="m" style="white-space:normal">Транскрибации этой встречи в пульте нет.${n0.origin?' '+esc(n0.origin):''} Загрузи аудио в «Встречи и заметки» или вставь текст расшифровки сюда, тогда Claude сможет разобрать её заново.</p><textarea id="n_src" rows="5" class="wide" placeholder="Вставь транскрибацию"></textarea><button class="btn ghost" type="button" id="n_srcsave">Сохранить запись</button>`;
+      box.style.whiteSpace='normal';det.open=true;
+      box.querySelector('#n_srcsave').onclick=async()=>{const v=box.querySelector('#n_src').value.trim();if(v.length<200){cToast('Это не похоже на расшифровку — слишком коротко');return}await FB.update('notes/'+id,{text:v.slice(0,700000)});cToast('Запись сохранена');openNote(id)}}
+    else{const looksReport=/^\s*#{1,3}\s|\*\*/.test(t)&&!/\d{1,2}:\d{2}/.test(t.slice(0,3000));
+      box.style.whiteSpace='normal';box.innerHTML=(looksReport?'<p class="m" style="color:var(--bad)">Похоже, здесь не расшифровка, а уже готовый отчёт: в тексте нет реплик и тайм-кодов. Разбор по нему будет пересказом пересказа</p>':'')+md(t)}}
   // задачи из встречи: подсказка, куда они попали
   const tk=[...d.querySelectorAll('.sec h4')].find(h=>h.textContent==='Задачи из встречи');
   if(tk)tk.insertAdjacentHTML('afterend','<p class="m" style="margin:-2px 0 8px">Эти задачи уже стоят в разделе «Задачи» этого клиента, среди открытых. Срок ставится сам, если в задаче есть дата («5 декабря», «к 10.12»), остальные лежат в группе «Без срока»</p>');
