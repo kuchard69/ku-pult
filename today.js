@@ -53,6 +53,6 @@ const gv=window.goView;window.goView=function(v){gv(v);if(v==='today')render()};
 // при обновлении задач, роликов и встреч экран перерисовывается, если открыт
 setInterval(()=>{if(typeof VIEW!=='undefined'&&VIEW==='today'&&!document.querySelector('#drawer:not([hidden])'))render()},20000);
 // на iPhone пульт открывается на «Сегодня», если в адресе не указан другой раздел
-if(innerWidth<900&&!/[#&]v=/.test(location.hash))setTimeout(()=>goView('today'),300);
+if(innerWidth<900&&(!/[#&]v=/.test(location.hash)||/[#&]v=overview/.test(location.hash))&&!/[#&]o=/.test(location.hash))setTimeout(()=>goView('today'),300);
 try{renderTabs()}catch(_){}
 })();
