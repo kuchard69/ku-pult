@@ -52,9 +52,9 @@ function render(){const el=document.getElementById('calwrap');if(!el)return;cons
 
 // ---------- порядок по стратегии: Claude раскладывает ролики по тем же слотам и объясняет каждый ----------
 let PLAN_JOB=null;
-function planJob(){const J=(typeof JOBS!=='undefined'?JOBS:[]).filter(j=>j.type==='plan'&&j.client===CUR&&j.status==='done'&&!j.dismissed&&!j.planApplied).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));return J[0]||null}
+function planJob(){const J=(window.__JOBS||[]).filter(j=>j.type==='plan'&&j.client===CUR&&j.status==='done'&&!j.dismissed&&!j.planApplied).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));return J[0]||null}
 function parsePlan(j){try{const m=String(j.result||'').match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(_){return null}}
-function proposalHTML(){const pend=(typeof JOBS!=='undefined'?JOBS:[]).find(j=>j.type==='plan'&&j.client===CUR&&(j.status==='queued'||j.status==='running'));
+function proposalHTML(){const pend=(window.__JOBS||[]).find(j=>j.type==='plan'&&j.client===CUR&&(j.status==='queued'||j.status==='running'));
   if(pend)return `<div class="panel glass"><p class="m">Claude раскладывает ролики по стратегии — обычно 2–4 минуты, если Мак включён. Можно закрыть страницу, результат сохранится</p></div>`;
   const j=planJob();if(!j)return '';const p=parsePlan(j);if(!p||!p.order){return `<div class="panel glass"><p class="m">Claude вернул ответ, который не получилось разобрать. Запусти ещё раз</p><button class="btn ghost" type="button" data-pdis="${esc(j.id)}">Скрыть</button></div>`}
   const byId={};reels().forEach(r=>byId[r.id]=r);const rows=p.order.filter(o=>byId[o.id]);
@@ -65,7 +65,7 @@ function proposalHTML(){const pend=(typeof JOBS!=='undefined'?JOBS:[]).find(j=>j
    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" type="button" data-papply="${esc(j.id)}">Применить порядок</button><button class="btn ghost" type="button" data-pdis="${esc(j.id)}">Отклонить</button></div>
    <p class="m" style="margin-top:8px">Применить — даты роликов и сроки задач «Утвердить» поменяются, всё попадёт в «Историю действий», и там же это можно отменить</p></div>`}
 function bindProposal(el){el.querySelectorAll('[data-pdis]').forEach(b=>b.onclick=async()=>{await FB.update('jobs/'+b.dataset.pdis,{dismissed:true});render()});
-  el.querySelectorAll('[data-papply]').forEach(b=>b.onclick=async()=>{const j=(JOBS||[]).find(x=>x.id===b.dataset.papply),p=j&&parsePlan(j);if(!p)return;b.disabled=true;
+  el.querySelectorAll('[data-papply]').forEach(b=>b.onclick=async()=>{const j=(window.__JOBS||[]).find(x=>x.id===b.dataset.papply),p=j&&parsePlan(j);if(!p)return;b.disabled=true;
     const byId={};reels().forEach(r=>byId[r.id]=r);let n=0;
     for(const o of p.order){const r=byId[o.id];if(!r||r.status==='posted')continue;const [d,t]=o.slot.split(' ');
       if(r.date!==d||(r.time||'')!==(t||'')){await FB.update('reels/'+r.key,{date:d,time:t||r.time||'',movedFrom:(r.date||'')+' '+(r.time||''),movedAt:new Date().toISOString(),planWhy:o.why||''});n++
@@ -94,5 +94,5 @@ const gv=window.goView;window.goView=function(v){gv(v);if(v==='calendar')render(
 const rc=window.renderCRM;window.renderCRM=function(){rc();if(VIEW==='calendar')render()};
 const rq=window.renderQueue;if(rq)window.renderQueue=function(){rq();if(VIEW==='calendar')render()};
 if(VIEW==='calendar')render();
-setInterval(()=>{if(VIEW==='calendar'&&typeof JOBS!=='undefined'&&JOBS.some(j=>j.type==='plan'&&j.client===CUR&&j.status!=='queued'&&j.status!=='running'&&!j._seen)){JOBS.forEach(j=>j._seen=1);render()}},5000);
+setInterval(()=>{if(VIEW==='calendar'&&window.__JOBS&&window.__JOBS.some(j=>j.type==='plan'&&j.client===CUR&&j.status!=='queued'&&j.status!=='running'&&!j._seen)){window.__JOBS.forEach(j=>j._seen=1);render()}},5000);
 })();
