@@ -17,6 +17,7 @@ async function log(op,path,before,patch){const c=path.split('/')[0];if(!LBL[c])r
   const first=!recent[hid];recent[hid]=1;
   const what=op==='del'?'удалено':op==='add'?'создано':patch&&Object.keys(patch).length?Object.keys(patch).filter(k=>!/At$|^ord$/.test(k)).slice(0,6).join(', ')||'порядок':'изменено';
   const rec={at:new Date().toISOString(),by:FB.email||'',op,path,kind:LBL[c],client:(before||patch||{}).client||(typeof CUR!=='undefined'?CUR:''),title:String(title(path,before||patch)).slice(0,140),what,after:JSON.stringify(strip(patch)||{}).slice(0,60000)};
+  if(!first&&rec.title===path.split('/')[1])delete rec.title;
   try{if(first){rec.before=before?JSON.stringify(strip(before)).slice(0,200000):'';await o.set('history/'+hid,rec)}else{delete rec.op;await o.update('history/'+hid,rec)}}catch(e){console.warn('история',e)}}
 FB.update=async(p,d)=>{const b=cached(p);const r=await o.update(p,d);log('update',p,b,d);return r};
 FB.set=async(p,d)=>{const b=cached(p);const r=await o.set(p,d);log(b?'set':'add',p,b,d);return r};
