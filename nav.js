@@ -57,7 +57,7 @@ const on=window.openNote;window.openNote=function(id){flush();on(id);const d=D()
     ta.addEventListener('input',()=>{st.textContent='Сохраняю…';clearTimeout(tm);tm=setTimeout(run,700)});d._flush=()=>{if(tm){clearTimeout(tm);run()}}}
   // задачи из встречи: подсказка, куда они попали
   const tk=[...d.querySelectorAll('.sec h4')].find(h=>h.textContent==='Задачи из встречи');
-  if(tk)tk.insertAdjacentHTML('afterend','<p class="m" style="margin:-2px 0 8px">Эти задачи уже стоят в разделе «Задачи» этого клиента, среди открытых. Срок ставится сам, если в задаче было «до 5 декабря» или «к 10.12», остальные лежат в группе «Без срока»</p>');
+  if(tk)tk.insertAdjacentHTML('afterend','<p class="m" style="margin:-2px 0 8px">Эти задачи уже стоят в разделе «Задачи» этого клиента, среди открытых. Срок ставится сам, если в задаче есть дата («5 декабря», «к 10.12»), остальные лежат в группе «Без срока»</p>');
   mark('note:'+id)};
 for(const [fn,k] of [['openLive','reel'],['openFmtCard','fmt'],['openRubric','rub']]){const f=window[fn];if(typeof f!=='function')continue;
   window[fn]=function(a,b){flush();const r=f.apply(this,arguments);if(!b)mark(k+':'+a);return r}}

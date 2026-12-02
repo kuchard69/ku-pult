@@ -494,10 +494,10 @@ function openNote(id){const n=NOTES.find(x=>x.id===id);if(!n)return;const d=docu
     for(const s of r.ideas)await FB.add('scripts',{client:CUR,title:s,status:'idea',text:'',source:id,createdAt:new Date().toISOString()});
     cToast(`Выводы сохранены. Новых задач ${r.tasks.length} — они в «Задачах», новых идей ${r.ideas.length} — в «Сценариях»`);openNote(id)};
   g('n_del').onclick=async()=>{if(g('n_del').dataset.sure){await FB.del('notes/'+id);closeCard()}else{g('n_del').dataset.sure=1;g('n_del').textContent='Точно удалить?'}};}
-// срок из текста задачи: «до 5 декабря», «к 05.12», «до 5.12.2026»
+// срок из текста задачи: «5 декабря», «до 5 декабря», «к 05.12», «до 5.12.2026»
 function dueOf(t){const M=['январ','феврал','март','апрел','ма','июн','июл','август','сентябр','октябр','ноябр','декабр'];const y0=new Date().getFullYear(),now=todayISO();let d=null,mo=null,y=null;
-  let m=String(t).match(/(?:до|к|не позже)\s+(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?/i);if(m){d=+m[1];mo=+m[2];y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):null}
-  else{m=String(t).match(/(?:до|к|не позже)\s+(\d{1,2})\s+([а-яё]+)/i);if(m){const i=M.findIndex((x,k)=>m[2].toLowerCase().startsWith(x)&&(k!==4||/^ма[яй]/i.test(m[2])));if(i>=0){d=+m[1];mo=i+1}}}
+  let m=String(t).match(/(?:^|[\s(])(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?/i);if(m){d=+m[1];mo=+m[2];y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):null}
+  else{m=String(t).match(/(?:^|[\s(])(\d{1,2})\s+([а-яё]+)/i);if(m){const i=M.findIndex((x,k)=>m[2].toLowerCase().startsWith(x)&&(k!==4||/^ма[яй]/i.test(m[2])));if(i>=0){d=+m[1];mo=i+1}}}
   if(!d||!mo||mo>12||d>31)return'';let iso=`${y||y0}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!y&&iso<now)iso=`${y0+1}`+iso.slice(4);return iso}
 // задачи и идеи из встречи без повторов, если «Разложить» нажали ещё раз
 const normT=x=>String(x||'').toLowerCase().replace(/[^а-яёa-z0-9]/g,'');
