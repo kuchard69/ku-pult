@@ -30,6 +30,7 @@ const GROUPS=[
 let DOCS=[],EDITING=false;
 window.PASSPORT_PROMPT=PROMPT;window.passportDocs=()=>DOCS.filter(d=>d.client===CUR&&d.kind==='passport').sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
 const P=()=>((CL[CUR]||{}).passport)||{};
+function statsLbl(){const s=((CL[CUR]||{}).statsSync)||{};return s.at?new Date(s.at).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}).replace('.',''):'нет'}
 const owner=()=>isOwner();
 
 TT2.passport='Паспорт проекта';
@@ -38,7 +39,7 @@ if(window.FB&&FB.watch)FB.watch('docs',l=>{DOCS=l;if(VIEW==='passport'&&!EDITING
 function stageCounts(){const p=P(),sc=SCRIPTS.filter(s=>s.client===CUR),has=CUR==='ko'&&typeof LIVE!=='undefined'&&LIVE;
   const filled=PF.filter(([k])=>(p[k]||'').trim()).length;
   return {strategy:filled+'/'+PF.length,rubrics:(p.rubrics||[]).length,idea:sc.filter(s=>s.status==='idea').length,ready:sc.filter(s=>s.status==='ready').length,shot:sc.filter(s=>s.status==='shot').length,edited:sc.filter(s=>s.status==='edited').length,
-    stock:has?LIVE.filter(r=>r.status==='plan').length:'—',posted:(has?LIVE.filter(r=>r.status==='posted').length:0)+sc.filter(s=>s.status==='posted').length,stats:(typeof PROJ!=='undefined'&&PROJ[CUR])?'на 14.10':'—'}}
+    stock:has?LIVE.filter(r=>r.status==='plan').length:'—',posted:(has?LIVE.filter(r=>r.status==='posted').length:0)+sc.filter(s=>s.status==='posted').length,stats:(typeof PROJ!=='undefined'&&PROJ[CUR])?statsLbl():'—'}}
 function pathHTML(){const c=stageCounts();
   return `<div class="ppath glass" role="list">${PATH.map(([k,t,v],i)=>`<button type="button" class="pstep" role="listitem" data-tipk="${k}"${(v==='queue'||v==='cockpit')&&!(typeof PROJ!=='undefined'&&PROJ[CUR])?' disabled':' data-go="'+v+'"'}><span class="pn${/^0(\/|$)/.test(String(c[k]))||c[k]==='—'?' zero':''}">${esc(String(c[k]))}</span><span class="pt">${t}</span></button>${i<PATH.length-1?'<span class="parr" aria-hidden="true"></span>':''}`).join('')}</div>`}
 
@@ -66,7 +67,7 @@ function stepInfo(k){const p=P(),c=stageCounts(),has=CUR==='ko'&&typeof LIVE!=='
     return {t:'Выложено: '+c.posted,f:'Ролики Склада, отмеченные «Выложил»'+(sc.some(s=>s.status==='posted')?', плюс сценарии со статусом «выложено»':''),
       lines:[ds.length?`Отметки с ${D2(ds[0])} по ${D2(ds[ds.length-1])}`:'Даты отметок у старых роликов не сохранились: они перенесены из реестра','Учёт Склада ведётся с роликов, сверенных с профилем с 21 апреля 2026',pd.length?`Всего в профиле по статистике: ${pp.length} публикаций с ${D2(pd[0])} по ${D2(pd[pd.length-1])}`:''].filter(Boolean),
       rec:'Нажимать «Выложил» в день публикации. Когда подключим Instagram, отметка будет ставиться сама'}}
-  if(k==='stats')return {t:'Статистика',f:'Просмотры, охваты, сохранения и подписки по публикациям из выгрузки Instagram',lines:['Данные на 14 октября 2026, новее пока нет'],rec:'Подключить Instagram через Мак — тогда цифры будут обновляться сами'};
+  if(k==='stats'){const s=((CL[CUR]||{}).statsSync)||{};const at=(s.at||'').slice(0,10);const age=at?Math.round((Date.now()-Date.parse(at))/864e5):null;return {t:'Статистика',f:'Просмотры, охваты, сохранения и репосты по публикациям Instagram'+(s.source?' · источник: '+s.source:''),lines:[at?`Обновлена ${new Date(at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}, в Кабине ${PROJ[CUR]?PROJ[CUR].posts.length:0} публикаций`:'Статистика ещё не забиралась'],rec:age==null?'Подключить Instagram через Мак':age>=1?'Статистика не обновлялась больше суток — проверь, включён ли Мак и мост':'Мост обновляет цифры раз в час — ничего делать не нужно'}}
   return null}
 let TIP=null;
 function bindTips(root){root.querySelectorAll('[data-tipk]').forEach(b=>{b.onmouseenter=b.onfocus=()=>{const i=stepInfo(b.dataset.tipk);if(!i)return;if(!TIP){TIP=document.createElement('div');TIP.className='ptip';document.body.appendChild(TIP)}
