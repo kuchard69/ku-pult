@@ -34,7 +34,7 @@ window.renderPipe=function(){const el=document.getElementById('pipewrap');if(!el
    <div class="kpi glass"><div class="k">В очереди конвейера</div><div class="v">${work.length}</div><div class="s">${act?'сейчас: '+esc(short(act.name))+' — '+esc(act.stageText||''):work.length?'ждут, когда мост освободится':'очередь пуста'}</div></div>
    <div class="kpi glass clk" data-go="tasks"><div class="k">Ждут утверждения</div><div class="v">${toApprove.length}</div><div class="s">задачи «Утвердить Б-…» в разделе «Задачи»</div></div>
    <div class="kpi glass clk" data-go="queue"><div class="k">В плане</div><div class="v">${plan.length}</div><div class="s">${nextD?'ближайший '+esc(longD(nextD)):'—'}${late?` · <span class="pbad">просрочено ${late}</span>`:''}</div></div>
-   <div class="kpi glass clk" data-go="queue"><div class="k">Выложено</div><div class="v">${posted.length}</div><div class="s">отмечается в Складе кнопкой «Выложил»</div></div>
+   <div class="kpi glass clk" data-go="queue"><div class="k">Выложено</div><div class="v">${posted.length}</div><div class="s">отмечается само по Instagram или кнопкой «Выложил»</div></div>
   </div>
   ${bad.length?`<div class="panel glass"><h3>Нужен твой взгляд</h3>${bad.map(row).join('')}</div>`:''}
   ${invHTML(reels,mine,cfg)}

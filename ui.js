@@ -12,10 +12,11 @@ const I={
  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
  passport:'<path d="M7 3.5h8l3.5 3.5v13.5H7z"/><path d="M15 3.5V7h3.5"/><path d="M10 11.5h5M10 15h5"/>',
  library:'<path d="M4 19V5M9 19V5"/><path d="m13.5 5.5 4-1 3 14-4 1z"/>',pipe:'<path d="M3 7h11l3 3v7H3z"/><path d="M17 12h4M19 10l2 2-2 2"/><circle cx="7" cy="19" r="1.5"/><circle cx="14" cy="19" r="1.5"/>',
+ calendar:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
  more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'
 };
 const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(I[k]||'')+'</svg>';
-const NAMES={overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки'};
+const NAMES={calendar:'Календарь',search:'Поиск по пульту',overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки'};
 const SHORT={overview:'Обзор',tasks:'Задачи',notes:'Заметки',scripts:'Сценарии',queue:'Выкладка',more:'Ещё'};
 const hasStats=()=>typeof PROJ!=='undefined'&&!!PROJ[CUR];
 
@@ -49,11 +50,11 @@ document.getElementById('mcl').onclick=()=>openSheet('<h3>Клиенты</h3>'+c
 function tabs(){return ['overview','tasks','notes',hasStats()?'queue':'scripts','more']}
 function renderTabs(){document.getElementById('tabbar').innerHTML=tabs().map(v=>`<button type="button" data-tv="${v}" class="${v===VIEW||(v==='more'&&!tabs().includes(VIEW))?'on':''}">${svg(v)}<span>${SHORT[v]}</span></button>`).join('')}
 document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-tv]');if(!b)return;const v=b.dataset.tv;
-  if(v==='more'){const rest=['passport','scripts','cockpit','formats','queue','pipe','gloss','library','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
+  if(v==='more'){const rest=['search','calendar','passport','scripts','cockpit','formats','queue','pipe','gloss','library','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
     openSheet('<h3>Разделы</h3>'+rest.map(x=>`<button class="sv${x===VIEW?' on':''}" type="button" data-sv="${x}">${svg(x)}${NAMES[x]}</button>`).join(''));return}
   goView(v);scrollTo(0,0)};
 sheet.onclick=e=>{const p=e.target.closest('[data-p]'),s=e.target.closest('[data-sv]'),n=e.target.closest('[data-new]');
-  if(p){setProject(p.dataset.p);closeSheet();scrollTo(0,0)}else if(s){goView(s.dataset.sv);closeSheet();scrollTo(0,0)}else if(n){closeSheet();editClient(null)}};
+  if(p){setProject(p.dataset.p);closeSheet();scrollTo(0,0)}else if(s){closeSheet();if(s.dataset.sv==='search'){window.openSearch&&openSearch();return}goView(s.dataset.sv);scrollTo(0,0)}else if(n){closeSheet();editClient(null)}};
 function syncUI(){const c=CL[CUR]||{};document.getElementById('mav').innerHTML=avHTML(c);
   document.getElementById('mname').textContent=c.name||'';renderTabs()}
 window.syncUI=syncUI;

@@ -7,10 +7,10 @@
 (function(){
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toISOString().slice(0,10);
-const NAMES={overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки'};
+const NAMES={overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',calendar:'Календарь',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки'};
 
 /* ---------- 1. меню группами со счётчиками ---------- */
-const GROUPS=[['Работа',['overview','tasks','notes','scripts']],['Контент',['queue','pipe','cockpit','formats']],['Проект',['passport','library','gloss']],['',['settings']]];
+const GROUPS=[['Работа',['overview','tasks','notes','scripts']],['Контент',['calendar','queue','pipe','cockpit','formats']],['Проект',['passport','library','gloss']],['',['settings']]];
 function groupNav(){const nav=$('#nav');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped=1;
   GROUPS.forEach(([t,ks])=>{if(t){const h=document.createElement('div');h.className='navgrp';h.textContent=t;nav.append(h)}else{const h=document.createElement('div');h.className='navgrp sep';nav.append(h)}
     ks.forEach(k=>{const b=nav.querySelector(`[data-v="${k}"]`);if(b)nav.append(b)})});

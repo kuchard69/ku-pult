@@ -37,6 +37,16 @@ function pill(){const el=document.querySelector('main>.top .pill');if(!el)return
   el.title=`Кабина считает ${P0.posts.length} публикаций${s.source?', источник: '+s.source:''}. Плашка красная, если: ролика не было 4+ дня, в плане есть просроченные, или мост не забирал статистику больше суток`}
 window.statsPillLive=pill;
 
+// кнопка «Проверить Instagram сейчас» рядом с плашкой: мост забирает свежие публикации за минуту, не дожидаясь часа
+function igBtn(){const el=document.querySelector('main>.top .pill');if(!el)return;let b=document.getElementById('igNow');
+  const has=!!PROJ[CUR]&&((CL[CUR]||{}).statsSync||{}).source==='Instagram API';
+  if(!has){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='igNow';b.type='button';b.className='btn ghost igbtn';b.textContent='Проверить Instagram сейчас';el.insertAdjacentElement('afterend',b);
+    b.onclick=async()=>{if(!isOwner()){cToast('Запускать может только Роберт');return}b.disabled=true;b.textContent='Проверяю…';
+      await FB.set('jobs/ig_'+Date.now(),{type:'igsync',quick:true,client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});
+      cToast('Мост забирает свежие публикации — обычно до минуты, если Мак включён');setTimeout(()=>{b.disabled=false;b.textContent='Проверить Instagram сейчас'},60000)}}}
+const rc2=window.renderCRM;window.renderCRM=function(){rc2();igBtn()};igBtn();
+
 // карточка ролика в Кабине: разбор Claude, расшифровка, готовая подпись, ссылка на Instagram, рабочая кнопка «Создать задачу»
 const oc0=window.openCard;window.openCard=function(p,row){oc0(p,row);const d=document.getElementById('drawer');if(!d||!p)return;
   const post=POSTS.find(x=>code(x.permalink)===p.code)||null;const a=post&&post.analysis;
