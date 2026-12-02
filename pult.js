@@ -249,7 +249,7 @@ const tHM=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())
 const dRu=k=>{const[y,m,d]=k.split('-').map(Number);return RU_W[new Date(y,m-1,d).getDay()]+', '+d+' '+RU_M[m-1]};
 const safeU=u=>(typeof u==='string'&&(u.startsWith('data:image/')||u.startsWith('https://')))?u:'';
 const late=r=>r.status==='plan'&&r.date&&(r.date<tKey()||(r.date===tKey()&&r.time<tHM()));
-function qToast(t){const e=document.createElement('div');e.className='qtoast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+function qToast(t){document.querySelectorAll('.qtoast').forEach(x=>x.remove());const e=document.createElement('div');e.className='qtoast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),3200)}
 function liveCard(r){const m=r.type==='Основной',img=(r.thumb||'');
   const st=r.status==='posted'?`<span class="need ok3">выложен ${esc(r.postedDate||'')}</span>`:late(r)?'<span class="need">просрочен</span>':`<span class="need ${m?'okm':'ok2'}">${esc(r.type)}</span>`;
   return `<button type="button" class="qi qb" data-r="${esc(r.key)}"><div class="cover">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:''}</div><div><span class="qid">${esc(r.id)}${r.date?' · '+esc(dRu(r.date))+' · '+esc(r.time):''}</span><b>${esc(r.name||r.about||'')}</b><small>${esc((r.w||'')+' '+(r.l||''))}</small>${st}${r.note?'<span class="need">есть пометка «Важно»</span>':''}</div></button>`}
@@ -296,9 +296,15 @@ function openLive(key){const r=LIVE.find(x=>x.key===key);if(!r)return;const d=do
   if(g('qdl'))g('qdl').onclick=()=>{const u=FULL||img;if(!u){qToast('Обложка ещё грузится');return}if(window.saveFile&&u.startsWith('data:')){window.saveFile(window.dataFile(u,(r.id||r.key)+' обложка.jpg'),u);return}const a=document.createElement('a');a.href=u;a.download=r.key+'_обложка.jpg';document.body.append(a);a.click();a.remove()};
 }
 async function setLive(r,st){if(!LDB){qToast('База недоступна');return}
+  // отклик сразу: кнопка показывает, что идёт, потом результат; карточка закрывается, ролик уходит из «Сегодня и просрочено»
+  const btn=document.getElementById(st==='posted'?'qpo':'qun'),was=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent=st==='posted'?'Отмечаю…':'Возвращаю…'}
+  const ok=await setLive0(r,st);if(!btn)return;
+  if(ok){btn.textContent=st==='posted'?'Выложен':'Снова в плане';btn.classList.add('done');setTimeout(()=>{if(document.getElementById('drawer').contains(btn))closeCard()},900)}
+  else{btn.disabled=false;btn.textContent=was}}
+async function setLive0(r,st){
   if(st==='posted'&&r.status==='posted'){qToast('Уже выложен '+(r.postedDate||''));return}
   const d=new Date(),pd=p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear();
-  try{await LDB.doc('reels/'+r.key).update(st==='posted'?{status:'posted',postedDate:pd,postedAt:d.toISOString()}:{status:'plan',postedDate:'',postedAt:''});qToast(st==='posted'?r.id+' отмечен: выложен':r.id+' снова в плане')}catch(e){qToast('Не сохранилось: '+((e&&e.code)||'ошибка'))}}
+  try{await LDB.doc('reels/'+r.key).update(st==='posted'?{status:'posted',postedDate:pd,postedAt:d.toISOString()}:{status:'plan',postedDate:'',postedAt:''});qToast(st==='posted'?r.id+' отмечен: выложен':r.id+' снова в плане');return true}catch(e){qToast('Не сохранилось: '+((e&&e.code)||'ошибка'));return false}}
 document.getElementById('qwrap').addEventListener('click',e=>{
   const f=e.target.closest('[data-qf]');if(f){QF=f.dataset.qf;renderQueue();return}
   const dy=e.target.closest('[data-day]');if(dy){const c=document.querySelector(`#qwrap .qb[data-r] .qid`);const t=[...document.querySelectorAll('#qwrap .qb[data-r]')].find(b=>{const r=LIVE.find(x=>x.key===b.dataset.r);return r&&r.date===dy.dataset.day});if(t)t.scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -329,7 +335,7 @@ const SST=[['idea','Идея'],['ready','Готов к съёмке'],['shot','�
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ruDate=s=>{if(!s)return '';const[y,m,d]=s.split('-').map(Number);return d+' '+MONTHS[m-1]+(y!==2026?' '+y:'')};
 const linkOk=u=>typeof u==='string'&&/^https:\/\//.test(u);
-function cToast(t){const e=document.createElement('div');e.className='qtoast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+function cToast(t){qToast(t)}
 function clientName(){return (CL[CUR]&&CL[CUR].name)||(PROJ[CUR]&&PROJ[CUR].name)||''}
 function isOwner(){return window.FB&&FB.isOwner}
 
@@ -549,7 +555,7 @@ function renderSettings(){const el=document.getElementById('stwrap');
 window.__crm={clients:l=>{CL={};l.forEach(c=>CL[c.id]=c);if(!CL[CUR]&&!PROJ[CUR])CUR=Object.keys(CL)[0]||'ko';renderCRM()},
   tasks:l=>{TASKS=l;renderCRM();const d=document.getElementById('drawer');if(!d.hidden&&d.querySelector('#t_cl')){/* keep open */}},
   notes:l=>{NOTES=l;renderCRM()},scripts:l=>{SCRIPTS=l;renderCRM()},people:p=>{if(p&&p.length)PEOPLE=p},
-  reels:l=>{LIVE_ALL=l.map(r=>({...r,key:r._doc}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview()}};
+  reels:l=>{LIVE_ALL=l.map(r=>({...r,key:r._doc,frame:r.thumb,thumb:r.coverThumb||r.thumb}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview()}};
 
 let start='ko';try{start=localStorage.getItem('kp-proj')||'ko'}catch(_){}
 setProjectStats('ko');setProject(start);goView('overview');

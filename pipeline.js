@@ -97,7 +97,7 @@ function row(p){const i=STAGES.findIndex(s=>s[0]===p.stage),r=p.reel&&typeof LIV
 
 // карточка ролика: посмотреть видео прямо в пульте (плеер Google Диска, без скачивания)
 const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const r=(LIVE||[]).find(x=>x.key===key),d=document.getElementById('drawer');if(!r||!d)return;
-  if(isOwner()){const hh=d.querySelector('.dhead');if(hh&&!d.querySelector('#lv_edit'))hh.insertAdjacentHTML('afterend','<div class="sec"><button class="btn ghost" type="button" id="lv_edit">Изменить ролик: название, дату, тип, обложку, подпись</button></div>');const eb=d.querySelector('#lv_edit');if(eb)eb.onclick=()=>editReel(key)}const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(!m)return;
+  if(isOwner()){const hh=d.querySelector('.dhead');if(hh&&!d.querySelector('#lv_edit'))hh.insertAdjacentHTML('afterend','<div class="sec"><button class="btn ghost" type="button" id="lv_edit">Изменить ролик</button></div>');const eb=d.querySelector('#lv_edit');if(eb)eb.onclick=()=>editReel(key)}const m=String(r.drive||'').match(/\/d\/([\w-]{10,})/);if(!m)return;
   const h=d.querySelector('.dhead');if(!h)return;
   if(r.stats){const t=r.stats,f=n=>n==null?'—':Number(n).toLocaleString('ru-RU');const er=t.reach?((t.sv||0)+(t.sh||0))*1000/t.reach:0;
     h.insertAdjacentHTML('afterend',`<div class="sec"><h4>Статистика Instagram</h4><div class="lvst">${[['Просмотры',t.views],['Охват',t.reach],['Лайки',t.likes],['Комментарии',t.com],['Репосты',t.sh],['Сохранения',t.sv],['Подписки',t.fol],['Ср. просмотр, с',t.avg]].map(([k,v])=>`<div><b>${f(v)}</b><small>${k}</small></div>`).join('')}</div>

@@ -480,3 +480,14 @@ main>.top .pill{white-space:normal;max-width:100%;text-align:left;line-height:1.
 .vidbox .btn{justify-self:start}
 .vidbox .btn.ready{background:var(--good,#3fb950);color:#fff}
 @media (max-width:560px){.vidbox .btn{justify-self:stretch;min-height:48px}}
+
+/* ===== iPhone: карточка не ездит вбок, нажатия видно ===== */
+#drawer,.drawer{overflow-x:hidden;overscroll-behavior:contain}
+#drawer .btn,.sheet .btn{white-space:normal;max-width:100%;text-align:center}
+#drawer *{max-width:100%}
+#drawer img{height:auto}
+button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s ease,opacity .08s ease}
+.tap{transform:scale(.96);opacity:.75}
+.btn:disabled{opacity:.6}
+.btn.done{background:var(--good,#3fb950);color:#fff;opacity:1}
+.qtoast{font-size:15px;padding:12px 18px;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:70}
