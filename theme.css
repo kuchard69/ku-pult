@@ -538,3 +538,9 @@ button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s 
 .agmk select{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--hair);background:var(--card,transparent);color:var(--ink)}
 .rpk{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
 #v-reports h4{margin:16px 0 6px}
+
+/* ===== открытое справа подсвечено слева ===== */
+.cursel{background:color-mix(in srgb,var(--accent,#F08A45) 14%,transparent)!important;box-shadow:inset 3px 0 0 var(--accent,#F08A45);border-radius:10px}
+.calev.cursel,.caltask.cursel{outline:2px solid var(--accent,#F08A45);outline-offset:1px}
+.acttoast{display:flex;align-items:center;gap:12px;pointer-events:auto}
+.acttoast button{border:0;background:none;color:var(--accent,#F08A45);font:inherit;font-weight:700;cursor:pointer;padding:4px 2px;white-space:nowrap}
