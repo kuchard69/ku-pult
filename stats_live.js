@@ -47,6 +47,39 @@ function igBtn(){const el=document.querySelector('main>.top .pill');if(!el)retur
       cToast('Мост забирает свежие публикации — обычно до минуты, если Мак включён');setTimeout(()=>{b.disabled=false;b.textContent='Проверить Instagram сейчас'},60000)}}}
 const rc2=window.renderCRM;window.renderCRM=function(){rc2();igBtn()};igBtn();
 
+
+// после выкладки: снимки статистики по часам, скриншот из приложения Instagram, одно решение по ролику
+const HN={views:'просмотры',reach:'охват',likes:'лайки',sh:'пересылки',sv:'сохранения'};
+const DEC=[['keep','Оставить','ролик сделал своё, вывод уйдёт в месячный отчёт'],['main','Перевести в основные','пробный зашёл: задача на обложку и перевыкладку'],['reedit','Перемонтировать','задача монтажёру: начало, длина, субтитры'],['trial','Выложить пробным ещё раз','с другой обложкой и подписью'],['stop','Больше не выкладывать','ролик и похожие идеи с пометкой, чтобы не повторять']];
+function afterHTML(post){const h=post.hist||{},ks=['1','3','6','24','48'].filter(k=>h[k]);const ap=post.appStats;const dc=post.decision;
+  return `<div class="aftr">
+   <h4>Первые часы после выхода</h4>${ks.length?`<div class="histt"><table><tr><th></th>${ks.map(k=>`<th>${k} ч</th>`).join('')}</tr>${Object.keys(HN).map(m=>`<tr><td>${HN[m]}</td>${ks.map(k=>`<td>${h[k][m]??'—'}</td>`).join('')}</tr>`).join('')}</table></div>`:'<p class="m">Снимки через 1, 3, 6, 24 и 48 часов начали записываться 2 декабря: у роликов до этой даты их нет</p>'}
+   <h4>Статистика из приложения Instagram</h4>
+   ${ap?`<div class="anl"><p>${['retention','skip','follows','profile','avgWatch'].filter(k=>ap[k]!=null).map(k=>`<span class="pill v-mid">${({retention:'досмотрели до конца',skip:'пролистнули в начале',follows:'подписки',profile:'переходы в профиль',avgWatch:'среднее время'})[k]}: ${esc(String(ap[k]))}</span>`).join(' ')}</p>${ap.note?`<p>${esc(ap.note)}</p>`:''}</div>`:'<p class="m">Удержание, пролистывания в первые секунды, подписки с ролика видно только в приложении. Сделай скриншот статистики ролика в Instagram и добавь сюда — Claude прочитает цифры и допишет разбор</p>'}
+   <label class="btn ghost shotbtn">Добавить скриншот статистики<input type="file" accept="image/*" data-shot hidden></label><span class="m" data-shotst></span>
+   <h4>Решение по ролику</h4>${dc?`<p><span class="pill v-good">${esc((DEC.find(x=>x[0]===dc.kind)||[])[1]||dc.kind)}</span> <span class="m">${esc((dc.at||'').slice(0,10))}</span> <button class="btn ghost" type="button" data-undec>Изменить</button></p>`:`<div class="decs">${DEC.map(([k,t,w])=>`<button class="btn ghost" type="button" data-dec="${k}" title="${esc(w)}">${t}</button>`).join('')}</div>`}
+  </div>`}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function bindAfter(box,post,p){const pid=post.id||post._doc;
+  const inp=box.querySelector('[data-shot]'),st=box.querySelector('[data-shotst]');
+  if(inp)inp.onchange=async()=>{const f=inp.files[0];if(!f)return;st.textContent='Загружаю скриншот…';
+    try{const data=await shrink(f);if(data.length>950000)throw new Error('картинка слишком большая');const jid='shot_'+Date.now().toString(36);
+      await FB.set('jobs/'+jid,{type:'statsShot',post:pid,client:CUR,image:data,by:FB.email,status:'queued',createdAt:new Date().toISOString()});
+      st.textContent='Claude читает цифры…';const t=setInterval(async()=>{const j=await FB.get('jobs/'+jid).catch(()=>null);if(!j)return;if(j.stage)st.textContent=j.stage;
+        if(j.status==='done'||j.status==='error'){clearInterval(t);st.textContent=j.status==='done'?'Готово: цифры добавлены в разбор':'Не получилось: '+(j.error||'');cToast(st.textContent)}},2500)}
+    catch(e){st.textContent='Не загрузилось: '+e.message}};
+  box.querySelectorAll('[data-dec]').forEach(b=>b.onclick=async()=>{const k=b.dataset.dec,name=(DEC.find(x=>x[0]===k)||[])[1];b.textContent='Сохраняю…';
+    const title=(post.analysis&&post.analysis.topic)||(p.cap||'ролик').slice(0,60),link=post.permalink||'';
+    try{await FB.update('posts/'+pid,{decision:{kind:k,at:new Date().toISOString(),by:FB.email}});
+      const T=(t,who,labels)=>FB.add('tasks',{client:CUR,title:t,who,due:'',done:false,checklist:[],labels:labels||[],notes:link+(post.analysis?'\n\nРазбор: '+(post.analysis.why||'')+'\nЧто сделать: '+(post.analysis.next||''):''),createdAt:new Date().toISOString()});
+      if(k==='main')await T('Перевести в основные: '+title+' — сделать обложку и выложить в профиль','Роберт',['important']);
+      if(k==='reedit')await T('Перемонтировать: '+title+' — '+((post.analysis&&post.analysis.next)||'начало, длина, субтитры'),'Монтажёр');
+      if(k==='trial')await T('Выложить пробным ещё раз: '+title+' — новая обложка и подпись','Роберт');
+      if(k==='stop'&&post.rid){const r=(window.LIVE_ALL||[]).find(x=>x.id===post.rid);if(r)await FB.update('reels/'+r.key,{noRepeat:true,noRepeatWhy:'решение после разбора: больше не выкладывать'})}
+      cToast('Решение: '+name+(k==='keep'||k==='stop'?'':' — задача создана'));b.closest('.decs').outerHTML=`<p><span class="pill v-good">${esc(name)}</span></p>`}
+    catch(e){b.textContent=name;cToast('Не сохранилось: '+(e.code||e.message))}});
+  const ud=box.querySelector('[data-undec]');if(ud)ud.onclick=async()=>{await FB.update('posts/'+pid,{decision:null});cToast('Решение снято — выбери заново');post.decision=null;box.querySelector('.aftr').outerHTML=afterHTML(post);bindAfter(box,post,p)}}
+
 // карточка ролика в Кабине: разбор Claude, расшифровка, готовая подпись, ссылка на Instagram, рабочая кнопка «Создать задачу»
 const oc0=window.openCard;window.openCard=function(p,row){oc0(p,row);const d=document.getElementById('drawer');if(!d||!p)return;
   const post=POSTS.find(x=>code(x.permalink)===p.code)||null;const a=post&&post.analysis;
@@ -62,7 +95,9 @@ const oc0=window.openCard;window.openCard=function(p,row){oc0(p,row);const d=doc
   else{const h=(Date.now()-p.dt)/36e5;
     box.innerHTML=`<h4>Разбор Claude</h4><p class="m">${post&&post.analysisError?'Разбор не получился: '+esc(post.analysisError):!post?'Этот ролик из старой таблицы, разбор делается только для роликов, которые пришли через Instagram API.':h<48?'Разбор появится через 48 часов после выхода, когда цифры станут показательными.':'Ролик в очереди на разбор: мост на Маке расшифрует видео, прочитает комментарии и предложит подпись. Обычно в течение часа, если Мак включён.'}</p>`}
   if(post&&post.permalink)box.insertAdjacentHTML('beforeend',`<p style="margin-top:8px"><a href="${esc(post.permalink)}" target="_blank" rel="noopener">Открыть в Instagram</a></p>`);
+  if(post)box.insertAdjacentHTML('beforeend',afterHTML(post));
   const head=d.querySelector('.sec');if(head)head.insertAdjacentElement('afterend',box);else d.append(box);
+  if(post)bindAfter(box,post,p);
   const tb=[...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='Создать задачу');
   if(tb)tb.onclick=async()=>{const t=d.querySelector('.rec2 b')?.textContent||'Разобрать ролик';
     await FB.add('tasks',{client:CUR,title:`${t}: ${(p.cap||'ролик').slice(0,60)} (${p.date.slice(0,10)})`,who:'Роберт',due:'',done:false,checklist:[],labels:[],notes:(post&&post.permalink?post.permalink+'\n\n':'')+(d.querySelector('.rec2')?.innerText||''),createdAt:new Date().toISOString()});cToast('Задача создана — она в «Задачах»')};

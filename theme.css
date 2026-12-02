@@ -491,3 +491,50 @@ button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s 
 .btn:disabled{opacity:.6}
 .btn.done{background:var(--good,#3fb950);color:#fff;opacity:1}
 .qtoast{font-size:15px;padding:12px 18px;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:70}
+.caltask{cursor:grab;border-radius:6px}
+.caltask b{font-weight:600;color:var(--ink)}
+.caltask.late{color:var(--bad,#e5484d)}
+.caltask.late::before{background:var(--bad,#e5484d)}
+
+/* ===== экран «Сегодня» ===== */
+#v-today .tdhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+#v-today .tdhead h2{margin:0;font-size:22px}
+#v-today .panel{margin-bottom:12px}
+#v-today h3{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+#v-today .tdsub{margin:10px 0 4px;font-size:12.5px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+#v-today .tdsub.bad{color:var(--bad,#e5484d)}
+#v-today .tdrow{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;padding:8px 0;border:0;border-top:1px solid var(--hair);background:none;color:inherit;font:inherit;cursor:pointer;min-height:56px}
+#v-today .tdcv{width:54px;height:96px;border-radius:10px;overflow:hidden;background:var(--soft,rgba(127,127,127,.15))}
+#v-today .tdcv img{width:100%;height:100%;object-fit:cover;display:block}
+#v-today .tdt{display:grid;gap:2px;min-width:0}
+#v-today .tdt b{font-size:13px}
+#v-today .tdt span,#v-today .tdtt span{overflow-wrap:anywhere}
+#v-today small{color:var(--ink-3);font-size:12px}
+#v-today .tdbad h3{color:var(--bad,#e5484d)}
+#v-today .tdtask{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;border-top:1px solid var(--hair);transition:opacity .3s}
+#v-today .tdtask.doing{opacity:.4}
+#v-today .tdtask.late .tdtt small{color:var(--bad,#e5484d)}
+#v-today .tdchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink-3);background:none;cursor:pointer;padding:0}
+#v-today .tdchk.on{background:var(--good,#3fb950);border-color:var(--good,#3fb950)}
+#v-today .tdtt{display:grid;gap:2px;width:100%;text-align:left;padding:10px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;min-height:48px}
+#cvpanel .cvpr{display:block;margin-top:4px;color:var(--ink-2)}
+#cvpanel .cvtpl{grid-column:1/-1}
+#cvpanel select{width:100%;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--hair);background:var(--card,transparent);color:var(--ink)}
+#cvpanel .cvtrial{padding:10px 12px;border-radius:12px;background:var(--soft,rgba(127,127,127,.12))}
+.aftr h4{margin:14px 0 6px}
+.histt{overflow-x:auto}.histt table{border-collapse:collapse;font-size:13px}.histt th,.histt td{padding:4px 8px;border-bottom:1px solid var(--hair);text-align:right;white-space:nowrap}.histt td:first-child{text-align:left;color:var(--ink-2)}
+.decs{display:flex;flex-wrap:wrap;gap:8px}
+.shotbtn{display:inline-block;margin:6px 8px 0 0;cursor:pointer}
+
+/* ===== повестка встречи и отчёты ===== */
+#agenda .agh{margin:12px 0 4px;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+#agenda .agh.bad{color:var(--bad,#e5484d)}
+#agenda .agrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--hair)}
+#agenda .agt{display:grid;gap:2px;text-align:left;padding:9px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+#agenda .agt small{color:var(--ink-3);font-size:12px}
+#agenda .agx{width:36px;height:36px;border:0;background:none;color:var(--ink-3);font-size:20px;cursor:pointer}
+.agbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.agmk{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.agmk select{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--hair);background:var(--card,transparent);color:var(--ink)}
+.rpk{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+#v-reports h4{margin:16px 0 6px}

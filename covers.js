@@ -6,6 +6,7 @@
 const ST={ready:['готова (импорт v5)','good'],review:['на проверке','wait'],approved:['утверждена','good']};
 const JOBST={requested:'жду мост на Маке…',working:'собираю обложку…',error:'ошибка'};
 let timer=null;
+const TPLN={classic:'Классика',side:'Колонка сбоку',dark:'Тёмный на светлом',empty:'Текст в пустом месте',behind:'Слово за спиной',tags:'Ценники',scene:'Сцена',object:'Предмет'};
 // На iPhone ссылка «скачать» на картинку не сохраняет её в Фото: Safari просто мигает. Работает системное меню «Поделиться» —
 // в нём есть «Сохранить изображение». Файл готовим заранее, чтобы меню открылось сразу по нажатию (Safari требует это в момент касания)
 function dataFile(url,name){try{const [h,b]=url.split(',');const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
@@ -39,15 +40,16 @@ async function panel(key){const sec=[...document.querySelectorAll('#drawer .sec'
       ${c&&c.data?'<button class="btn ghost" type="button" id="cvre">Переделать</button>':''}</div>
      <div id="cvredo" hidden><textarea id="cvnote" rows="3" placeholder="Что поправить: кадр поживее, текст наверх, крупнее акцент, другой текст… Пометка запомнится в правилах обложек"></textarea><button class="btn" type="button" id="cvgo2">Переделать с пометкой</button></div>
     </div></div>
+   ${r.type!=='Основной'&&!(c&&c.data)?'<p class="m cvtrial">Это пробный ролик: Instagram показывает его тем, кто не подписан, в сетке профиля его нет — обложка не нужна. Если переведёшь в основные, сделай её здесь</p>':''}
    <div class="cvopts"><div class="cvoh"><b>Варианты текста</b><button class="btn ghost" type="button" id="cvgen">${opts.length?'Ещё варианты':'Предложить варианты'}</button></div>
-    ${opts.map((o,i)=>`<button type="button" class="cvopt${o.w===selW&&o.l===selL?' on':''}" data-o="${i}"><span><b class="cw">${esc(o.w)}</b> <b class="cl">${esc(o.l)}</b></span><small>${esc(o.why||'')}</small></button>`).join('')||`<p class="m">${r.transcript?'Claude предложит 3–5 вариантов по «Промпту заголовков»':'У ролика нет расшифровки — варианты можно написать самому ниже'}</p>`}
-    <div class="cvown"><b>Свой вариант</b><label>Белая часть<input id="cvw" value="${esc(selW)}"></label><label>Салатовый акцент<input id="cvl" value="${esc(selL)}"></label></div>
+    ${opts.map((o,i)=>`<button type="button" class="cvopt${o.w===selW&&o.l===selL?' on':''}" data-o="${i}"><span><b class="cw">${esc(o.w)}</b> <b class="cl">${esc(o.l)}</b></span><small>${esc(TPLN[o.tpl]||'Классика')} · ${esc(o.why||'')}</small>${o.prompt?`<small class="cvpr">Промпт генерации: ${esc(o.prompt)}</small>`:''}</button>`).join('')||`<p class="m">${r.transcript?'Claude предложит 3–5 вариантов по «Промпту заголовков»':'У ролика нет расшифровки — варианты можно написать самому ниже'}</p>`}
+    <div class="cvown"><b>Свой вариант</b><label class="cvtpl">Шаблон<select id="cvtpl">${Object.entries(TPLN).map(([k,v])=>`<option value="${k}"${k===(cj.tpl||'classic')?' selected':''}>${v}${['behind','tags','scene','object','empty'].includes(k)?' — пока как «Классика»':''}</option>`).join('')}</select></label><label>Белая часть<input id="cvw" value="${esc(selW)}"></label><label>Салатовый акцент<input id="cvl" value="${esc(selL)}"></label></div>
     <button class="btn" type="button" id="cvgo" ${busy?'disabled':''}>${c&&c.data?'Пересобрать обложку с этим текстом':'Создать обложку'}</button>
    </div>`;
   const g=id=>document.getElementById(id);
-  sec.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.o];g('cvw').value=o.w;g('cvl').value=o.l;sec.querySelectorAll('.cvopt').forEach(x=>x.classList.toggle('on',x===b))});
+  sec.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.o];g('cvw').value=o.w;g('cvl').value=o.l;if(o.tpl&&g('cvtpl'))g('cvtpl').value=o.tpl;sec.querySelectorAll('.cvopt').forEach(x=>x.classList.toggle('on',x===b))});
   const run=async(note)=>{const w=g('cvw').value.trim(),l=g('cvl').value.trim();if(!w&&!l){cToast('Напиши текст обложки');return}
-    await FB.update('reels/'+key,{coverJob:{...cj,status:'requested',w,l,note:note||'',requestedAt:new Date().toISOString(),error:'',warn:[]}});
+    await FB.update('reels/'+key,{coverJob:{...cj,status:'requested',w,l,tpl:(g('cvtpl')&&g('cvtpl').value)||cj.tpl||'classic',note:note||'',requestedAt:new Date().toISOString(),error:'',warn:[]}});
     const jid=await job('cover',key);g('cvst').textContent='жду мост на Маке…';g('cvgo').disabled=true;
     poll(key,jid,j=>{cToast(j.status==='done'?'Обложка готова':'Обложка не собралась');panel(key)})};
   g('cvgo').onclick=()=>run('');
