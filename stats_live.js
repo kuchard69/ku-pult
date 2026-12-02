@@ -18,7 +18,9 @@ function merge(){if(typeof KO==='undefined'||!KO.pubs)return;
     window.__thumbs=window.__thumbs||{};if(p.thumb)window.__thumbs[c]=p.thumb});
   KO.pubs.sort((a,b)=>a[0].localeCompare(b[0]));
   PROJ.ko=buildKO();PROJ.ko.posts.forEach((p,i)=>{p.i=i;if(!p.img&&window.__thumbs[p.code])p.img=window.__thumbs[p.code]});
-  if(CUR==='ko'&&typeof setProjectStats==='function'){const keepV=VIEW;setProjectStats('ko');if(keepV!==VIEW&&typeof goView==='function')goView(keepV)}
+  // тихо перерисовываем таблицу: без закрытия открытой карточки и без сброса выбранной линзы и сортировки
+  if(CUR==='ko'){P=PROJ.ko;try{renderLenses();renderRows();renderFormats()}catch(e){console.warn('кабина',e)}
+    const d=document.getElementById('drawer'),t=d&&!d.hidden&&d.querySelector('#dTitle');if(t){const sel=document.querySelector('.lrow.sel');if(!sel){const same=[...document.querySelectorAll('#rows .lrow')].find(r=>r.querySelector('b')?.textContent===t.textContent);if(same)same.classList.add('sel')}}}
   pill()}
 
 // плашка в шапке: до какой даты данные, когда обновлялись, нет ли провала в выкладке
@@ -57,7 +59,8 @@ const oc0=window.openCard;window.openCard=function(p,row){oc0(p,row);const d=doc
   const rb=[...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='Перезалить пробным');
   if(rb)rb.onclick=async()=>{await FB.add('tasks',{client:CUR,title:`Перезалить пробным: ${(p.cap||'ролик').slice(0,60)} (${p.date.slice(0,10)})`,who:'Роберт',due:'',done:false,checklist:[],labels:['idea'],notes:post&&post.permalink||'',createdAt:new Date().toISOString()});cToast('Задача «перезалить пробным» создана')}};
 
-FB.watch('posts',l=>{POSTS=l;merge()});
+// мост пишет публикации пачками — склеиваем частые обновления в одно
+let mt=null,seen1=false;FB.watch("posts",l=>{POSTS=l;clearTimeout(mt);mt=setTimeout(merge,seen1?1500:0);seen1=true});
 const rc=window.renderCRM;window.renderCRM=function(){rc();pill()};
 setInterval(pill,60000);
 })();

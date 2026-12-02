@@ -107,5 +107,6 @@ window.readAnyFile=async function(f){const n=(f.name||'').toLowerCase(),ext=n.sp
 // пульт сам подхватывает новую версию: при возвращении на вкладку и раз в 10 минут сверяет номер версии с сайтом
 (function(){const cur=([...document.scripts].map(s=>s.src).find(s=>/app\.js\?v=/.test(s))||'').match(/v=(\d+)/);if(!cur)return;
   let busy=false;async function check(){if(busy)return;busy=true;try{const h=await (await fetch('/?check='+Date.now(),{cache:'no-store'})).text();const m=h.match(/app\.js\?v=(\d+)/);
-    if(m&&m[1]!==cur[1]){const d=document.getElementById('drawer');if(d&&!d.hidden&&d.contains(document.activeElement)){busy=false;return}location.reload()}}catch(_){}busy=false}
+    if(m&&m[1]!==cur[1]){const d=document.getElementById('drawer');// новая версия: не перезагружаем, пока открыта карточка или идёт ввод — дождёмся, когда закроешь
+      const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')||document.activeElement?.isContentEditable;if((d&&!d.hidden)||typing||document.querySelector('.pal:not([hidden])')){busy=false;return}location.reload()}}catch(_){}busy=false}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});setInterval(check,600000)})();
