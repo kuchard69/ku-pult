@@ -442,3 +442,26 @@ details.invrow[open] .invh b:before{transform:rotate(45deg)}
 .calev.warn{box-shadow:inset 0 0 0 1px var(--mid)}.calev .dl{font-style:normal;font-weight:600;color:var(--bad);margin-right:4px}
 .callegend i.warnk{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mid)}
 .scst{margin-left:10px;font-size:13px}
+
+/* ===== обложки в карточке ролика ===== */
+#cvpanel .covrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start}
+#cvpanel .cvbig{width:150px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--card,#18181b)}
+#cvpanel .cvbig img{width:100%;height:100%;object-fit:cover;display:block}
+#cvpanel .cvnone{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:var(--ink-3);font-size:13px}
+#cvpanel .cw{color:var(--ink,#f5f5f7);text-transform:uppercase}
+#cvpanel .cl{color:#c8de3c;text-transform:uppercase}
+[data-theme="light"] #cvpanel .cl{color:#7d9112}
+#cvpanel .cvbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#cvpanel .cvwarn{margin:6px 0;padding-left:18px;font-size:12.5px;color:var(--ink-2)}
+#cvpanel #cvredo{margin-top:8px;display:grid;gap:8px}
+#cvpanel #cvredo[hidden]{display:none}
+#cvpanel textarea,#cvpanel input{width:100%;box-sizing:border-box}
+#cvpanel .cvopts{margin-top:14px;display:grid;gap:8px}
+#cvpanel .cvoh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#cvpanel .cvopt{display:grid;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.1));background:transparent;color:inherit;cursor:pointer;font:inherit}
+#cvpanel .cvopt small{color:var(--ink-3);font-size:12px}
+#cvpanel .cvopt.on{border-color:var(--accent,#F08A45);box-shadow:0 0 0 1px var(--accent,#F08A45) inset}
+#cvpanel .cvown{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+#cvpanel .cvown b{grid-column:1/-1}
+#cvpanel .cvown label{display:grid;gap:4px;font-size:12.5px;color:var(--ink-2)}
+@media (max-width:560px){#cvpanel .covrow{grid-template-columns:110px minmax(0,1fr)}#cvpanel .cvbig{width:110px}#cvpanel .cvown{grid-template-columns:1fr}}
