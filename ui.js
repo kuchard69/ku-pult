@@ -1,6 +1,6 @@
 /* KU Пульт — оболочка: иконки разделов, клиенты списком как в Telegram, нижняя панель на телефоне */
 (function(){
-const I={
+const I={today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',reports:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
  overview:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',
  tasks:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
  notes:'<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>',
@@ -16,8 +16,8 @@ const I={
  more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'
 };
 const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(I[k]||'')+'</svg>';
-const NAMES={calendar:'Календарь',search:'Поиск по пульту',overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки'};
-const SHORT={overview:'Обзор',tasks:'Задачи',notes:'Заметки',scripts:'Сценарии',queue:'Выкладка',more:'Ещё'};
+const NAMES={today:'Сегодня',reports:'Отчёты',calendar:'Календарь',search:'Поиск по пульту',overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки'};
+const SHORT={today:'Сегодня',overview:'Обзор',tasks:'Задачи',notes:'Заметки',scripts:'Сценарии',queue:'Выкладка',more:'Ещё'};
 const hasStats=()=>typeof PROJ!=='undefined'&&!!PROJ[CUR];
 
 // иконки в боковом меню
@@ -47,10 +47,10 @@ function openSheet(html){sheet.innerHTML='<div class="grab"></div>'+html;sheet.c
 function closeSheet(){sheet.classList.remove('on');shade.classList.remove('on')}
 shade.onclick=closeSheet;
 document.getElementById('mcl').onclick=()=>openSheet('<h3>Клиенты</h3>'+clientRows()+(isOwner()?'<button class="sv" type="button" data-new="1">'+svg('more')+'Новый клиент</button>':''));
-function tabs(){return ['overview','tasks','notes',hasStats()?'queue':'scripts','more']}
+function tabs(){return [document.getElementById('v-today')?'today':'overview','tasks','notes',hasStats()?'queue':'scripts','more']}
 function renderTabs(){document.getElementById('tabbar').innerHTML=tabs().map(v=>`<button type="button" data-tv="${v}" class="${v===VIEW||(v==='more'&&!tabs().includes(VIEW))?'on':''}">${svg(v)}<span>${SHORT[v]}</span></button>`).join('')}
 document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-tv]');if(!b)return;const v=b.dataset.tv;
-  if(v==='more'){const rest=['search','calendar','passport','scripts','cockpit','formats','queue','pipe','gloss','library','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
+  if(v==='more'){const rest=['overview','search','calendar','reports','passport','scripts','cockpit','formats','queue','pipe','gloss','library','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
     openSheet('<h3>Разделы</h3>'+rest.map(x=>`<button class="sv${x===VIEW?' on':''}" type="button" data-sv="${x}">${svg(x)}${NAMES[x]}</button>`).join(''));return}
   goView(v);scrollTo(0,0)};
 sheet.onclick=e=>{const p=e.target.closest('[data-p]'),s=e.target.closest('[data-sv]'),n=e.target.closest('[data-new]');

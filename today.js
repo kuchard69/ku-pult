@@ -30,7 +30,7 @@ function render(){const el=document.getElementById('tdwrap');if(!el)return;const
   const tl=tasks.filter(t=>t.due<T),tt=tasks.filter(t=>t.due===T),tn=tasks.filter(t=>t.due>T);
   const notes=((typeof NOTES!=='undefined'&&NOTES)||[]).filter(n=>n.date&&n.date>=T&&n.date<=plus(7)&&mine(n)).sort((a,b)=>a.date.localeCompare(b.date));
   const d=new Date(),wd=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d.getDay()];
-  el.innerHTML=`<div class="tdhead"><div><h2>${d.getDate()} ${MONTHS?MONTHS[d.getMonth()]:''}, ${wd}</h2><p class="m">${now.length?`выложить ${now.length}`:'сегодня выкладки нет'}${late.length?` · просрочено роликов ${late.length}`:''}${tl.length?` · просрочено задач ${tl.length}`:''}${tt.length?` · задач на сегодня ${tt.length}`:''}</p></div>
+  el.innerHTML=`<div class="tdhead"><div><h2>${d.getDate()} ${['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]}, ${wd}</h2><p class="m">${now.length?`выложить ${now.length}`:'сегодня выкладки нет'}${late.length?` · просрочено роликов ${late.length}`:''}${tl.length?` · просрочено задач ${tl.length}`:''}${tt.length?` · задач на сегодня ${tt.length}`:''}</p></div>
     <div class="seg2"><button type="button" data-all="1" class="${ALL?'on':''}">Все клиенты</button><button type="button" data-all="0" class="${ALL?'':'on'}">${esc(cname(CUR))}</button></div></div>
    <div class="panel glass"><h3>Выложить сегодня <span class="cn">${now.length}</span></h3>${now.map(reelRow).join('')||'<p class="m">Ничего не запланировано</p>'}</div>
    ${late.length?`<div class="panel glass tdbad"><h3>Просрочено <span class="cn">${late.length}</span></h3><p class="m">Дата прошла, а «Выложил» не нажато. Если ролик вышел — Instagram отметит его сам в течение часа</p>${late.map(reelRow).join('')}</div>`:''}
@@ -53,7 +53,6 @@ const gv=window.goView;window.goView=function(v){gv(v);if(v==='today')render()};
 // при обновлении задач, роликов и встреч экран перерисовывается, если открыт
 setInterval(()=>{if(typeof VIEW!=='undefined'&&VIEW==='today'&&!document.querySelector('#drawer:not([hidden])'))render()},20000);
 // на iPhone пульт открывается на «Сегодня», если в адресе не указан другой раздел
-const ot=window.tabs;window.tabs=function(){const t=ot();return t.map(v=>v==='overview'?'today':v)};
 if(innerWidth<900&&!/[#&]v=/.test(location.hash))setTimeout(()=>goView('today'),300);
 try{renderTabs()}catch(_){}
 })();
