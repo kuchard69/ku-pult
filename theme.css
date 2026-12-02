@@ -615,3 +615,7 @@ button,.btn,a{-webkit-tap-highlight-color:transparent;transition:transform .08s 
 .memcl label{cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .memcl input{accent-color:var(--accent);margin:0}
 #st_new{min-height:42px;padding:8px 12px;border-radius:12px;border:1px solid var(--hair);background:var(--glass);color:var(--ink);font:inherit;min-width:0}
+/* фильтры библиотеки референсов */
+.rlfil{display:grid;gap:10px;margin-top:12px}
+.rlg small{display:block;color:var(--ink-3);font-size:12px;margin-bottom:4px}
+.rlfil .chip.on{background:var(--accent);color:#fff;border-color:transparent}
