@@ -8,11 +8,28 @@
    Библиотека референсов — отдельно от клиентов (refs с lib:true, без клиента): общая насмотренность Роберта.
    Из неё референс применяется к клиенту (копия у клиента + разбор с его паспортом), а удачный референс клиента отправляется в библиотеку */
 (function(){
-let COMP=[],REFS=[],WC=null,WCC=null,WR=null,TAB='comp',LIBR=[],WL=null,LQ='',LS='new',FIL={};
+let COMP=[],REFS=[],WC=null,WCC=null,WR=null,TAB='comp',LIBR=[],WL=null,LQ='',LS='new',FIL={},FOPEN='';
 // фильтры библиотеки: поля разбора (Claude выбирает значение из короткого списка) + длина ролика и год сохранения
+// Фильтры: Claude иногда пишет в поле не одно слово, а целое описание («Нарезка из подкаста: вопрос женщины у микрофона…»).
+// Поэтому каждое значение сводим к короткой категории: сначала берём то, что до скобки или двоеточия, длинное — раскладываем по ключевым словам
+const FKIND=[[/сравнени| vs |сплит|разделенн/,'Сравнение'],[/закулис|бэкстейдж|bts/,'Бэкстейдж'],[/подкаст|интервью/,'Подкаст / интервью'],[/опрос/,'Уличный опрос'],[/мем|губк|чужого (видео|мульт)|перезалив/,'Мем / чужое видео'],[/сценк|скетч|в двух ролях/,'Сценка'],
+  [/до и после/,'До и после'],[/реакци/,'Реакция'],[/переход|тренд/,'Переход / тренд'],[/анимац|мульт/,'Анимация'],[/влог|день из жизни/,'Влог'],
+  [/обучени|урок|по шагам|разбор|инструкц/,'Обучение / разбор'],[/истори/,'История'],[/слайд|список|текстов|текст на экране|шаги/,'Текст на экране'],
+  [/цитат|мотивац/,'Мотивация / цитата'],[/говорящ|в камеру|монолог|голова|поет|вокал/,'Говорящая голова'],[/pov|первого лица|на ходу|селфи|из движущ|с дрона/,'POV / на ходу'],[/фуд|предмет|распаков|руками|руки/,'Предметка / руки'],[/эдит|edit|монтаж|клип|нарезк|под музык|лукбук|шоукейс|имиджев|бренд/,'Эдит под музыку'],[/b-?roll|бролл|атмосфер|эстетич|сток|зарисовк|без реч|без слов/,'B-roll / атмосфера']];
+const FSHOT=[[/b-?roll/,v=>/текст/.test(v)?'b-roll с текстом':/без голос|музык/.test(v)?'b-roll без голоса':'b-roll с голосом']];
+const cap=v=>v?v[0].toUpperCase()+v.slice(1):v;
+function shortV(v,key){v=String(v||'').trim().toLowerCase().replace(/ё/g,'е');if(!v)return [];
+  if(key==='format'){const k=FKIND.find(x=>x[0].test(v));return [k?k[1]:'Другое']}
+  if(/^другое/.test(v))return ['Другое'];
+  if(key==='lang'){if(/не определ|речи нет|голоса нет|без слов/.test(v)&&!/титр|текст на экране\)/.test(v))return ['Без речи'];return [/англ/.test(v)?'Английский':/рус/.test(v)?'Русский':'Другой язык']}
+  if(key==='shot'){const m=FSHOT.find(x=>x[0].test(v));if(m)return [m[1](v)]}
+  let b=v.split(/[(:;—]/)[0].trim();
+  if(key==='niche')return b.split(/,|\/| или /).map(x=>cap(x.trim())).filter(Boolean).slice(0,2);
+  if(key==='people'){const m=v.match(/никого|группа|двое|один/);return [cap(m?m[0]:b.split(/[ ,]/)[0])]}
+  return [cap(b.length>26?b.split(/[ ,]/).slice(0,3).join(' '):b)]}
 const DURB=s=>s==null?'':s<=15?'до 15 с':s<=30?'15–30 с':s<=60?'30–60 с':'больше минуты';
-const FGROUPS=[['format','Формат',r=>(r.analysis||{}).format],['niche','Тематика',r=>(r.analysis||{}).niche],['hook','Заход',r=>(r.analysis||{}).hook],['shot','Как снято',r=>(r.analysis||{}).shot],['people','В кадре',r=>(r.analysis||{}).people],['dur','Длина',r=>DURB(r.dur)],['year','Сохранён',r=>(r.savedAt||r.createdAt||'').slice(0,4)]];
-const fval=(g,r)=>String(g[2](r)||'').trim().toLowerCase();
+const FGROUPS=[['format','Формат',r=>(r.analysis||{}).kind||(r.analysis||{}).format],['niche','Тематика',r=>(r.analysis||{}).niche],['hook','Заход',r=>(r.analysis||{}).hook],['shot','Как снято',r=>(r.analysis||{}).shot],['people','В кадре',r=>(r.analysis||{}).people],['lang','Язык',r=>(r.analysis||{}).lang],['dur','Длина',r=>DURB(r.dur)]];
+const fvals=(g,r)=>g[0]==='dur'?(g[2](r)?[g[2](r)]:[]):shortV(g[2](r),g[0]);
 const CATS=['тема','визуал','характер','тон','креатив','повтор'];
 const HUNT=['','1 — всё ок, проблемы не видит','2 — есть проблема, не знает о ней','3 — знает, но не парится','4 — парится, ищет решение','5 — ищет, с кем решать','6 — готов платить'];
 const fmt=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(1).replace('.0','')+' млн':n>=1e3?Math.round(n/1e3)+' тыс':String(n);
@@ -114,29 +131,41 @@ function openRef(id){const r=findRef(id);if(!r)return;const a=JSON.parse(JSON.st
   const tk=document.getElementById('rftake');if(tk)tk.onclick=async()=>{tk.disabled=true;for(const x of a.take)await FB.add('scripts',{client:r.client||CUR,title:x,status:'idea',text:'Из референса: '+r.url,source:'ref',createdAt:new Date().toISOString()});cToast('Добавлено в «Сценарии»');tk.textContent='Добавлено'};
   const dl=document.getElementById('rfdel');if(dl)dl.onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить?';return}await FB.del('refs/'+r.id);closeCard();cToast('Удалено')}}
 
+// заголовок карточки: тема ролика без служебных оговорок Claude («Не определить: речи нет…») — первое предложение, коротко
+function rtitle(r){const a=r.analysis||{},c=a.cats||{};let t=[a.topic,c['тема'],r.note].map(x=>String(x||'').trim()).find(x=>x&&!/^(не определ|неизвестно|нельзя|по кадрам)/i.test(x))||'';
+  t=t.replace(/^[^:]{0,24}(не определ|неизвестно)[^.]*\.\s*/i,'').split(/(?<=[.!?])\s/)[0].replace(/[.]$/,'');return t||(r.analysis?'Без темы':'Ждёт разбора')}
 function renderLib(){const el=document.getElementById('rlwrap');if(!el)return;const q=LQ.toLowerCase().replace(/ё/g,'е');
   const txt=r=>{const a=r.analysis||{};return [a.topic,a.format,a.first3,a.why,r.note,r.username,...Object.values(a.cats||{}),...Object.values(a.visp||{})].join(' ').toLowerCase().replace(/ё/g,'е')};
-  let list=LIBR.filter(r=>(!q||txt(r).includes(q))&&FGROUPS.every(g=>!FIL[g[0]]||fval(g,r)===FIL[g[0]]));
-  const pend=LIBR.filter(r=>r.libPending).length;
+  const pass=(r,skip)=>FGROUPS.every(g=>g[0]===skip||!FIL[g[0]]||fvals(g,r).includes(FIL[g[0]]));
+  let list=LIBR.filter(r=>(!q||txt(r).includes(q))&&pass(r));
+  const done=LIBR.filter(r=>r.analysis).length,pend=LIBR.filter(r=>r.libPending).length;
   list=list.sort(LS==='speed'?(x,y)=>((y.stats||{}).vpd||0)-((x.stats||{}).vpd||0):(x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''));
-  el.innerHTML=`<div class="panel glass"><div class="ph"><h2>Библиотека референсов</h2><span class="cn">${LIBR.length}</span></div>
-   <p class="m">Общая насмотренность, не привязана к клиентам. Добавляешь ролик — Claude делает расшифровку, кадры первых секунд и разбор по таблице насмотренности Велижанина (заход, ВИСП, ступень Ханта, почему набрал). Отсюда референс применяется к любому клиенту</p>
-   ${isOwner()?`<form class="rfadd" id="rladd"><input id="rlu" placeholder="Ссылка на ролик Instagram или файл на Google Диске"><input id="rln" placeholder="@ник автора (для Instagram)"><input id="rlt" placeholder="Заметка: чем зацепил"><button class="btn" type="submit">Добавить и разобрать</button></form><p class="m" id="rlst"></p>`:''}
-   <div class="toolbar" style="margin-top:12px"><input id="rlq" placeholder="Поиск: тема, формат, заход, визуал" value="${esc(LQ)}" style="flex:1;min-width:0"><div class="seg2"><button type="button" data-ls="new" class="${LS==='new'?'on':''}">Новые</button><button type="button" data-ls="speed" class="${LS==='speed'?'on':''}">Быстрее набирают</button></div></div>
-   ${pend?`<p class="m" style="margin-top:8px">Ждут разбора: ${pend} из ${LIBR.length}. Мост разбирает по одному, когда Claude свободен</p>`:''}
-   <div class="rlfil">${FGROUPS.map(g=>{const c={};LIBR.forEach(r=>{const v=fval(g,r);if(v)c[v]=(c[v]||0)+1});const e=Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,14);return e.length?`<div class="rlg"><small>${g[1]}</small><div class="rfchips">${e.map(([v,n])=>`<button type="button" class="chip${FIL[g[0]]===v?' on':''}" data-fg="${g[0]}" data-fv="${esc(v)}">${esc(v)} <b>${n}</b></button>`).join('')}</div></div>`:''}).join('')}${Object.keys(FIL).length?'<button type="button" class="btn ghost" id="rlclr">Сбросить фильтры</button>':''}</div>
-   <p class="m">Показано ${list.length}</p>
-   <div class="rflist">${list.map(r=>{const a=r.analysis||{},s=r.stats||{};return `<button type="button" class="rfrow" data-ref="${esc(r.id)}"><span class="rfth">${r.thumb?`<img src="${esc(r.thumb)}" alt="">`:''}</span>
-     <span><b>${esc(a.topic||r.note||r.url||'референс')}</b><small>${esc([a.format,a.niche,r.dur?Math.round(r.dur)+' с':'',r.username?'@'+r.username:'',s.views!=null?fmt(s.views)+' просм.':'',s.vpd?fmt(s.vpd)+' в день':'',r.error?'ошибка':!r.analysis?(r.libPending?'ждёт разбора':'разбирается…'):''].filter(Boolean).join(' · '))}</small>
-     <span class="rfchips">${CATS.filter(k=>(a.cats||{})[k]).slice(0,3).map(k=>`<span class="chip">${esc(k)}: ${esc(String(a.cats[k]).slice(0,40))}</span>`).join('')}</span></span></button>`}).join('')||`<p class="m">${LIBR.length?'Ничего не нашлось':'Пока пусто. Добавь первый ролик, который зацепил'}</p>`}</div></div>`;
+  // счётчики в фильтрах считаются с учётом остальных выбранных фильтров — видно, сколько останется после клика
+  const groups=FGROUPS.map(g=>{const c={};LIBR.forEach(r=>{if((!q||txt(r).includes(q))&&pass(r,g[0]))fvals(g,r).forEach(v=>c[v]=(c[v]||0)+1)});
+    const e=Object.entries(c).sort((x,y)=>(x[0]==='Другое')-(y[0]==='Другое')||y[1]-x[1]);return {g,e}}).filter(x=>x.e.length);
+  const tag=(t,cls='')=>t?`<span class="rltag ${cls}">${esc(t)}</span>`:'';
+  el.innerHTML=`<div class="panel glass rlpanel"><div class="ph"><h2>Библиотека референсов</h2><span class="cn">${LIBR.length}</span></div>
+   <p class="m">Общая насмотренность, не привязана к клиентам. Нажми на ролик — разбор, расшифровка и кнопка «Применить к клиенту»</p>
+   ${isOwner()?`<details class="rladdw"><summary class="btn ghost">+ Добавить ролик</summary><form class="rfadd" id="rladd"><input id="rlu" placeholder="Ссылка на ролик Instagram или файл на Google Диске"><input id="rln" placeholder="@ник автора"><input id="rlt" placeholder="Чем зацепил"><button class="btn" type="submit">Добавить и разобрать</button></form><p class="m" id="rlst"></p></details>`:''}
+   <div class="rlstat"><span><b>${done}</b> разобрано</span>${pend?`<span><b>${pend}</b> ждут разбора</span>`:''}<span><b>${list.length}</b> показано</span></div>
+   <div class="toolbar rltool"><input id="rlq" placeholder="Поиск по теме, заходу, визуалу" value="${esc(LQ)}"><div class="seg2"><button type="button" data-ls="new" class="${LS==='new'?'on':''}">Новые</button><button type="button" data-ls="speed" class="${LS==='speed'?'on':''}">Быстрее набирают</button></div></div>
+   <div class="rlfil2">${groups.map(({g,e})=>{const on=FIL[g[0]],open=FOPEN===g[0];return `<div class="rlf${on?' on':''}${open?' open':''}"><button type="button" class="rlfh" data-fo="${g[0]}">${g[1]}${on?`: <b>${esc(on)}</b>`:''}<i>▾</i></button>
+      ${open?`<div class="rlfm">${e.map(([v,n])=>`<button type="button" class="${on===v?'on':''}" data-fg="${g[0]}" data-fv="${esc(v)}">${esc(v)}<small>${n}</small></button>`).join('')}</div>`:''}</div>`}).join('')}
+     ${Object.keys(FIL).length?'<button type="button" class="rlclr" id="rlclr">Сбросить</button>':''}</div>
+   <div class="rlgrid">${list.map(r=>{const a=r.analysis||{},s=r.stats||{};const st=r.error?'ошибка разбора':!r.analysis?(r.libPending?'ждёт разбора':'разбирается'):'';
+     const f=fvals(FGROUPS[0],r)[0],n=fvals(FGROUPS[1],r)[0],h=fvals(FGROUPS[2],r)[0];
+     return `<button type="button" class="rlc" data-ref="${esc(r.id)}"><span class="rlth">${r.thumb?`<img src="${esc(r.thumb)}" alt="" loading="lazy">`:''}${r.dur?`<em>${Math.round(r.dur)} с</em>`:''}${s.views!=null?`<em class="v">${fmt(s.views)}</em>`:''}${st?`<em class="st">${st}</em>`:''}</span>
+       <span class="rlb"><b>${esc(rtitle(r))}</b><span class="rltags">${tag(f,'f')}${tag(n)}${tag(h)}</span>${r.username?`<small>@${esc(r.username)}</small>`:''}</span></button>`}).join('')||`<p class="m">${LIBR.length?'Ничего не нашлось — сбрось фильтры':'Пока пусто. Добавь первый ролик, который зацепил'}</p>`}</div></div>`;
   const f=el.querySelector('#rladd');if(f)f.onsubmit=async e=>{e.preventDefault();const url=el.querySelector('#rlu').value.trim();if(!url){cToast('Вставь ссылку');return}
     const r=await FB.add('refs',{lib:true,url,username:el.querySelector('#rln').value.trim().replace(/^@/,''),note:el.querySelector('#rlt').value.trim(),createdAt:new Date().toISOString(),by:FB.email});
     await job('reference',{ref:r.id},el.querySelector('#rlst'));['#rlu','#rln','#rlt'].forEach(x=>el.querySelector(x).value='')};
   const qi=el.querySelector('#rlq');let qt=null;qi.oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{LQ=qi.value;const p=qi.selectionStart;renderLib();const n=document.getElementById('rlq');n.focus();n.setSelectionRange(p,p)},250)};
   el.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{LS=b.dataset.ls;renderLib()});
-  el.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{const g=b.dataset.fg,v=b.dataset.fv;if(FIL[g]===v)delete FIL[g];else FIL[g]=v;renderLib()});
-  const cl=el.querySelector('#rlclr');if(cl)cl.onclick=()=>{FIL={};renderLib()};
+  el.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{FOPEN=FOPEN===b.dataset.fo?'':b.dataset.fo;renderLib()});
+  el.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{const g=b.dataset.fg,v=b.dataset.fv;if(FIL[g]===v)delete FIL[g];else FIL[g]=v;FOPEN='';renderLib()});
+  const cl=el.querySelector('#rlclr');if(cl)cl.onclick=()=>{FIL={};FOPEN='';renderLib()};
   el.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>openRef(b.dataset.ref))}
+document.addEventListener('click',e=>{if(FOPEN&&!e.target.closest('.rlf')){FOPEN='';if(VIEW==='reflib')renderLib()}});
 
 setup();
 const gv=window.goView;window.goView=function(v){gv(v);if(v==='refs'){watch();render()}if(v==='reflib'){wlib();renderLib()}};
