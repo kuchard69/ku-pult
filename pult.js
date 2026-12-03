@@ -116,13 +116,16 @@ function stockInstr(){
     m:`Темп <select id="rate" class="mini" aria-label="Роликов в день">${PACE.map(([v,t])=>`<option value="${v}" ${String(v)===String(pace)?'selected':''}>${t}</option>`).join('')}</select> в день. Всего в плане ${plan.length} — хватит на ${daysAll} дн., план расписан до ${last?ruDate(last):'—'}.${late?` Просрочено ${late}.`:''}${alert?`<span class="warnline">Готовых меньше чем на неделю: утверди ещё ${need} — на утверждении ${wait.length}.</span>`:''}`};
 }
 function durInstr(){
-  const cur=inPeriod(P.posts);const B=[['до 30 с',0,30],['30–45 с',30,45],['45–60 с',45,60],['больше 60 с',60,1e4]];
+  let cur=inPeriod(P.posts),wide=false;const B0=[[0,30],[30,45],[45,60],[60,1e4]];
+  // в выбранном периоде мало роликов на группу длины — честно берём всю историю блога и пишем об этом
+  if(!B0.some(([a,b])=>cur.filter(p=>p.dur>a&&p.dur<=b).length>=5)){cur=P.posts.filter(p=>!p.pending);wide=true}
+  const B=[['до 30 с',0,30],['30–45 с',30,45],['45–60 с',45,60],['больше 60 с',60,1e4]];
   const st=B.map(([l,a,b])=>({l,a,b,m:median(cur.filter(p=>p.dur>a&&p.dur<=b).map(p=>p.att)),n:cur.filter(p=>p.dur>a&&p.dur<=b).length}));
-  const ok=st.filter(x=>x.n>=5);if(!ok.length)return {c:'na',k:'Хронометраж'+help('dur',glossItem('dur')),v:'мало данных',x:'',m:'Чтобы сравнить длины, нужно хотя бы 5 роликов в группе. Выбери период «последние 30» или «все».'};const best=ok.reduce((a,b)=>(a.m||0)>=(b.m||0)?a:b);
+  const ok=st.filter(x=>x.n>=5);if(!ok.length)return {c:'na',k:'Хронометраж'+help('dur',glossItem('dur')),v:'мало данных',x:'',m:'Чтобы сравнить длины, нужно хотя бы 5 роликов одной длины. Даже за всю историю их пока меньше — у роликов в Складе не указана длительность или их мало.'};const best=ok.reduce((a,b)=>(a.m||0)>=(b.m||0)?a:b);
   const longStock=P.stock?P.stock.filter(x=>x[1]>60&&x[2]!=='Опубликован').length:null;
   return {c:'ok',k:'Хронометраж'+help('dur',glossItem('dur')),v:`${best.l}`,
     x:`<div class="durs">${st.map(x=>`<span class="${x===best?'on':''}"><b>${x.l}</b>${xf(x.m)}<small>${x.n} шт.</small></span>`).join('')}</div>`,
-    m:`Лучше всего держит внимание длина ${best.l}.${longStock?` На складе ${longStock===1?'1 ролик длиннее 60 с — кандидат':longStock+' роликов длиннее 60 с — кандидаты'} на сокращение.`:''}`};
+    m:`${wide?'За выбранный период роликов мало — считаю по всей истории блога. ':''}Лучше всего держит внимание длина ${best.l}.${longStock?` На складе ${longStock===1?'1 ролик длиннее 60 с — кандидат':longStock+' роликов длиннее 60 с — кандидаты'} на сокращение.`:''}`};
 }
 function renderInstr(){
   const cards=[stockInstr(),scoreInstr('att'),scoreInstr('spr'),scoreInstr('gro'),durInstr()];
