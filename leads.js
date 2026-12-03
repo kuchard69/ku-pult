@@ -7,7 +7,7 @@
    Списки каналов, услуг и причин отказа правятся прямо здесь (config/leads). */
 (function(){
 if(!window.FB||!FB.isOwner)return;
-const STG=[['new','Заявка','Клиент написал или позвонил'],['call','Созвон назначен','Клиент согласился поговорить'],['brief','Бриф проведён','Задача, бюджет и сроки названы'],
+const STG=[['pool','Потенциальные','Контакт на будущее, сейчас не в работе'],['new','Заявка','Клиент написал или позвонил'],['call','Созвон назначен','Клиент согласился поговорить'],['brief','Бриф проведён','Задача, бюджет и сроки названы'],
   ['kp','КП показано','Клиент увидел предложение и цену'],['deal','Согласует','Договор, условия, предоплата'],['won','Оплатил','Деньги пришли'],['lost','Отказ','Закрыта с причиной']];
 const OPEN=['new','call','brief','kp','deal'];
 const DEF={channels:['Instagram @ku_chard','Instagram @dopmp4','Instagram (английский)','YouTube','Telegram @ku_chard','Telegram @bussineskrug','Сайт ku-team.com','Бот Leadteh','Сарафан / рекомендация','Через Антона','Повторный клиент','Другое'],
@@ -15,6 +15,8 @@ const DEF={channels:['Instagram @ku_chard','Instagram @dopmp4','Instagram (ан�
   lost:['Дорого / нет бюджета','Выбрал другого исполнителя','Не наш запрос','Пропал, не отвечает','Отложил проект','Не дозвонились после заявки','Другое']};
 const DOCS=[['kp','Коммерческое предложение'],['deck','Презентация'],['estimate','Смета'],['call','Созвон: запись или расшифровка'],['brief','Бриф / анкета'],['contract','Договор'],['invoice','Счёт и оплата'],['other','Другое']];
 const CUR$={AED:'AED',RUB:'₽',USD:'$'};
+// для сумм по воронке и статистики всё в дирхамах: доллар привязан к дирхаму официально, 1 USD = 3,6725 AED (Центробанк ОАЭ); рубли не пересчитываем — курс плавает
+const toAED=l=>{const n=+l.sum||0;return l.cur==='USD'?Math.round(n*3.6725):l.cur==='RUB'?0:n};const paidAED=l=>{const n=+l.paid||+l.sum||0;return l.cur==='USD'?Math.round(n*3.6725):l.cur==='RUB'?0:n};
 let L=[],CFG=null,W=null,WC=null,TAB='board',Q='',FCH='',MONTH=new Date().toISOString().slice(0,7),OPENID=null;
 const td=()=>new Date().toISOString().slice(0,10);
 const days=(a,b)=>Math.max(0,Math.round((Date.parse(b||new Date().toISOString())-Date.parse(a))/864e5));
@@ -42,7 +44,7 @@ function badge(){const nav=document.getElementById('nav'),b=nav&&nav.querySelect
 /* ---------- экран ---------- */
 function render(){const el=document.getElementById('ldwrap');if(!el||VIEW!=='leads')return;
   const q=Q.toLowerCase();const list=L.filter(l=>(!FCH||l.channel===FCH)&&(!q||[l.name,l.company,l.reason,l.service,l.contact&&JSON.stringify(l.contact)].join(' ').toLowerCase().includes(q)));
-  const openN=L.filter(l=>OPEN.includes(l.stage)).length,warn=L.filter(l=>noStep(l)||late(l)).length,pipe=L.filter(l=>OPEN.includes(l.stage)).reduce((s,l)=>s+(+l.sum||0),0);
+  const openN=L.filter(l=>OPEN.includes(l.stage)).length,warn=L.filter(l=>noStep(l)||late(l)).length,pipe=L.filter(l=>OPEN.includes(l.stage)).reduce((s,l)=>s+toAED(l),0);
   el.innerHTML=`<div class="ldtop"><div class="seg2"><button type="button" data-tab="board" class="${TAB==='board'?'on':''}">Воронка</button><button type="button" data-tab="list" class="${TAB==='list'?'on':''}">Список</button><button type="button" data-tab="stats" class="${TAB==='stats'?'on':''}">Статистика</button></div>
     <button class="btn" type="button" id="ldnew">+ Новый лид</button></div>
    ${TAB==='stats'?'':`<div class="ldsum"><span><b>${openN}</b> в работе</span><span><b>${money(pipe,'AED')||0}</b> в воронке</span>${warn?`<span class="bad"><b>${warn}</b> без следующего шага или просрочено</span>`:''}</div>
@@ -68,18 +70,18 @@ function cardHTML(l){const sd=days(stageAt(l));const n=l.next||{};
     <div class="ldmeta">${l.service?`<span>${esc(l.service)}</span>`:''}${l.sum?`<span class="ldmoney">${money(l.sum,l.cur)}</span>`:''}</div>
     <div class="ldfoot">${l.channel?`<span class="rltag">${esc(l.channel)}</span>`:''}<span class="ldage" title="Дней на этом этапе">${sd} дн.</span></div>${step}</div>`}
 function boardHTML(list){return `<div class="ldboard">${STG.map(([k,t,h])=>{const it=list.filter(l=>(l.stage||'new')===k).sort((a,b)=>(stageAt(b)||'').localeCompare(stageAt(a)||''));
-    const sum=it.reduce((s,l)=>s+(+l.sum||0),0);const shown=k==='won'||k==='lost'?it.slice(0,8):it;
+    const sum=it.reduce((s,l)=>s+toAED(l),0);const shown=k==='won'||k==='lost'||k==='pool'?it.slice(0,8):it;
     return `<div class="ldcol" data-st="${k}"><div class="ldch"><b>${t}</b><span>${it.length}${sum?' · '+money(sum,'AED'):''}</span><small>${h}</small></div>${shown.map(cardHTML).join('')||'<p class="ldempty">пусто</p>'}${shown.length<it.length?`<p class="ldempty">и ещё ${it.length-shown.length} — во вкладке «Список»</p>`:''}</div>`}).join('')}</div>`}
 function listHTML(list){const s=[...list].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
   return `<div class="ldlist"><div class="ldrow ldhead"><span>Лид</span><span>Этап</span><span>Канал</span><span>Сумма</span><span>Следующий шаг</span><span>Пришёл</span></div>${s.map(l=>`<div class="ldrow" data-lead="${esc(l.id)}"><span><b>${esc(l.name||'Без имени')}</b><small>${esc(l.service||'')}</small></span><span><span class="ldst st-${l.stage||'new'}">${stg(l.stage)[1]}</span></span><span>${esc(l.channel||'—')}</span><span>${money(l.sum,l.cur)||'—'}</span><span>${noStep(l)?'<span class="ldwarn">нет</span>':l.next&&l.next.date?`<span class="${late(l)?'ldwarn':''}">${esc(l.next.text||'')} ${l.next.date}</span>`:'—'}</span><span>${(l.createdAt||'').slice(0,10)}</span></div>`).join('')||'<p class="m">Пока нет лидов. Нажми «+ Новый лид»</p>'}</div>`}
 
 /* ---------- статистика месяца: всё с формулами, полосы вместо кругов (NN/g: длину глаз сравнивает точнее угла) ---------- */
 function statsHTML(){const m=MONTH,came=L.filter(l=>inMonth(l.createdAt,m)),won=L.filter(l=>l.stage==='won'&&inMonth(l.paidAt||stageAt(l),m)),lost=L.filter(l=>l.stage==='lost'&&inMonth(stageAt(l),m));
-  const rev=won.reduce((s,l)=>s+(+l.paid||+l.sum||0),0),avg=won.length?Math.round(rev/won.length):0,cyc=won.length?Math.round(won.reduce((s,l)=>s+days(l.createdAt,l.paidAt||stageAt(l)),0)/won.length):0;
+  const rev=won.reduce((s,l)=>s+paidAED(l),0),avg=won.length?Math.round(rev/won.length):0,cyc=won.length?Math.round(won.reduce((s,l)=>s+days(l.createdAt,l.paidAt||stageAt(l)),0)/won.length):0;
   const conv=came.length?Math.round(came.filter(l=>l.stage==='won').length/came.length*100):0;
   const mname=new Date(m+'-15').toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
   const by={};cfg('channels').forEach(c=>by[c]={c,n:0,w:0,r:0});L.forEach(l=>{const c=l.channel||'Не указан';by[c]=by[c]||{c,n:0,w:0,r:0};if(inMonth(l.createdAt,m))by[c].n++;});
-  won.forEach(l=>{const c=l.channel||'Не указан';by[c]=by[c]||{c,n:0,w:0,r:0};by[c].w++;by[c].r+=(+l.paid||+l.sum||0)});
+  won.forEach(l=>{const c=l.channel||'Не указан';by[c]=by[c]||{c,n:0,w:0,r:0};by[c].w++;by[c].r+=paidAED(l)});
   const rows=Object.values(by).filter(x=>x.n||x.w).sort((a,b)=>b.r-a.r||b.n-a.n),mx=Math.max(1,...rows.map(x=>x.n));
   const lr={};lost.forEach(l=>{const k=l.lostReason||'Не указана';lr[k]=(lr[k]||0)+1});const lrs=Object.entries(lr).sort((a,b)=>b[1]-a[1]),lmx=Math.max(1,...lrs.map(x=>x[1]));
   const kpi=(v,t,f)=>`<div class="ldkpi"><b>${v}</b><span>${t}</span><small>${f}</small></div>`;
@@ -101,15 +103,15 @@ async function moveStage(l,to,extra){const now=new Date().toISOString();const up
 
 /* ---------- карточка лида ---------- */
 function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;const d=document.getElementById('drawer');const scroll=keep?d.scrollTop:0;
-  const i=STG.findIndex(s=>s[0]===(l.stage||'new'));const c=l.contact||{},n=l.next||{};
+  const PG=STG.filter(s=>s[0]!=='lost'&&s[0]!=='pool');const i=PG.findIndex(s=>s[0]===(l.stage||'new'));const c=l.contact||{},n=l.next||{};
   const dIn=k=>{const h=l.hist||[];const a=h.findIndex(x=>x.stage===k);if(a<0)return null;const nx=h.slice(a+1).find(x=>x.stage!==k);return days(h[a].at,nx?nx.at:(l.stage===k?null:h[a].at))};
   const F=(k,lab,type='text',ph='')=>`<label class="ldf"><span>${lab}</span><input data-f="${k}" type="${type}" value="${esc(k.split('.').reduce((o,x)=>(o||{})[x],l)??'')}" placeholder="${esc(ph)}"></label>`;
   const S=(k,lab,opts)=>`<label class="ldf"><span>${lab}</span><select data-f="${k}"><option value="">—</option>${opts.map(o=>`<option ${l[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
   const feed=[...(l.feed||[]).map(x=>({...x,t:'note'})),...(l.hist||[]).map(x=>({at:x.at,text:'Этап: '+stg(x.stage)[1],t:'stage'}))].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><span class="ldst st-${l.stage||'new'}">${stg(l.stage)[1]}</span>
      <input class="ldname" data-f="name" value="${esc(l.name||'')}" placeholder="Имя клиента"><input class="ldco" data-f="company" value="${esc(l.company||'')}" placeholder="Компания или проект"></div><button class="close" type="button" id="dClose">×</button></div>
-   <div class="sec"><div class="ldprog">${STG.filter(s=>s[0]!=='lost').map((s,k)=>{const dd=dIn(s[0]);return `<button type="button" data-go="${s[0]}" class="${l.stage==='lost'?'':k<i?'done':k===i?'cur':''}" title="${esc(s[2])}"><b>${s[1]}</b><small>${dd!=null?dd+' дн.':''}</small></button>`}).join('')}</div>
-     <div class="ldact">${l.stage!=='won'?'<button class="btn" type="button" id="ldwon">Оплатил</button>':''}${l.stage!=='lost'?'<button class="btn ghost" type="button" id="ldlost">Отказ</button>':''}${!OPEN.includes(l.stage)?'<button class="btn ghost" type="button" data-go="new">Вернуть в работу</button>':''}</div>
+   <div class="sec"><div class="ldprog">${PG.map((s,k)=>{const dd=dIn(s[0]);return `<button type="button" data-go="${s[0]}" class="${l.stage==='lost'||l.stage==='pool'?'':k<i?'done':k===i?'cur':''}" title="${esc(s[2])}"><b>${s[1]}</b><small>${dd!=null?dd+' дн.':''}</small></button>`}).join('')}</div>
+     <div class="ldact">${l.stage!=='won'?'<button class="btn" type="button" id="ldwon">Оплатил</button>':''}${l.stage!=='lost'?'<button class="btn ghost" type="button" id="ldlost">Отказ</button>':''}${!OPEN.includes(l.stage)?`<button class="btn ghost" type="button" data-go="new">${l.stage==='pool'?'Взять в работу':'Вернуть в работу'}</button>`:''}${OPEN.includes(l.stage)?'<button class="btn ghost" type="button" data-go="pool">В потенциальные</button>':''}</div>
      <div id="ldlostbox" hidden><div class="ldchips">${cfg('lost').map(r=>`<button type="button" class="chip" data-lr="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
      ${l.stage==='lost'?`<p class="m">Причина отказа: <b>${esc(l.lostReason||'не указана')}</b></p>`:''}</div>
    ${OPEN.includes(l.stage)?`<div class="sec ldnext${noStep(l)||late(l)?' warn':''}"><h4>Следующий шаг</h4><p class="m">У каждой открытой сделки должен быть шаг с датой — иначе она зависнет</p><div class="ldrow2">${F('next.text','Что делаем','text','Созвониться, отправить КП…')}${F('next.date','Когда','date')}</div></div>`:''}
