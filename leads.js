@@ -17,7 +17,7 @@ const DOCS=[['kp','Коммерческое предложение'],['deck','П
 const CUR$={AED:'AED',RUB:'₽',USD:'$'};
 // для сумм по воронке и статистики всё в дирхамах: доллар привязан к дирхаму официально, 1 USD = 3,6725 AED (Центробанк ОАЭ); рубли не пересчитываем — курс плавает
 const toAED=l=>{const n=+l.sum||0;return l.cur==='USD'?Math.round(n*3.6725):l.cur==='RUB'?0:n};const paidAED=l=>{const n=+l.paid||+l.sum||0;return l.cur==='USD'?Math.round(n*3.6725):l.cur==='RUB'?0:n};
-let L=[],CFG=null,W=null,WC=null,TAB='board',Q='',FCH='',MONTH=new Date().toISOString().slice(0,7),OPENID=null;
+let HOLD=0,L=[],CFG=null,W=null,WC=null,TAB='board',Q='',FCH='',MONTH=new Date().toISOString().slice(0,7),OPENID=null;
 const td=()=>new Date().toISOString().slice(0,10);
 const days=(a,b)=>Math.max(0,Math.round((Date.parse(b||new Date().toISOString())-Date.parse(a))/864e5));
 const money=(n,c)=>n==null||n===''?'':Number(n).toLocaleString('ru-RU')+' '+(CUR$[c||'AED']||c||'');
@@ -42,7 +42,7 @@ function badge(){const nav=document.getElementById('nav'),b=nav&&nav.querySelect
   if(!n){if(i)i.remove();return}if(!i){i=document.createElement('span');i.className='nbd bad';b.append(i)}i.textContent=n;i.title='Лиды без следующего шага или с просроченным шагом: '+n}
 
 /* ---------- экран ---------- */
-function render(){const el=document.getElementById('ldwrap');if(!el||VIEW!=='leads')return;
+function render(){const el=document.getElementById('ldwrap');if(!el||VIEW!=='leads')return;if(Date.now()<HOLD){clearTimeout(render._t);render._t=setTimeout(render,HOLD-Date.now()+10);return}
   const q=Q.toLowerCase();const list=L.filter(l=>(!FCH||l.channel===FCH)&&(!q||[l.name,l.company,l.reason,l.service,l.contact&&JSON.stringify(l.contact)].join(' ').toLowerCase().includes(q)));
   const openN=L.filter(l=>OPEN.includes(l.stage)).length,warn=L.filter(l=>noStep(l)||late(l)).length,pipe=L.filter(l=>OPEN.includes(l.stage)).reduce((s,l)=>s+toAED(l),0);
   el.innerHTML=`<div class="ldtop"><div class="seg2"><button type="button" data-tab="board" class="${TAB==='board'?'on':''}">Воронка</button><button type="button" data-tab="list" class="${TAB==='list'?'on':''}">Список</button><button type="button" data-tab="stats" class="${TAB==='stats'?'on':''}">Статистика</button></div>
@@ -60,10 +60,10 @@ function render(){const el=document.getElementById('ldwrap');if(!el||VIEW!=='lea
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [y,m]=MONTH.split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.m),1);MONTH=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()});
   // перетаскивание карточки в другой этап — как в Trello (SortableJS): карточка наклоняется, место вставки подсвечено
   const ls=()=>window.Sortable?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)});
-  ls().then(()=>el.querySelectorAll('.ldcol').forEach(col=>Sortable.create(col,{group:'leads',draggable:'.ldcard',animation:180,easing:'cubic-bezier(.2,.8,.2,1)',forceFallback:true,fallbackTolerance:4,delay:160,delayOnTouchOnly:true,
+  ls().then(()=>el.querySelectorAll('.ldcol').forEach(col=>Sortable.create(col,{group:'leads',draggable:'.ldcard',animation:220,easing:'cubic-bezier(.2,.8,.2,1)',forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,delay:150,delayOnTouchOnly:true,touchStartThreshold:4,
     ghostClass:'scghost',chosenClass:'scchosen',dragClass:'scdragging',fallbackClass:'scdragging',
     onEnd:e=>{const id=e.item.dataset.lead,to=e.to.dataset.st;const l=L.find(x=>x.id===id);if(!l||e.from===e.to||l.stage===to)return;
-      if(to==='lost'){render();openLead(id);setTimeout(()=>document.getElementById('ldlost')?.click(),50);return}moveStage(l,to)}}))).catch(()=>{})}
+      if(to==='lost'){render();openLead(id);setTimeout(()=>document.getElementById('ldlost')?.click(),50);return}HOLD=Date.now()+260;moveStage(l,to)}}))).catch(()=>{})}
 
 function cardHTML(l){const sd=days(stageAt(l));const n=l.next||{};
   const step=!OPEN.includes(l.stage)?'':noStep(l)?'<span class="ldwarn">нет следующего шага</span>':`<span class="${late(l)?'ldwarn':'ldstep'}">${esc(n.text||'шаг')} · ${new Date(n.date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}</span>`;

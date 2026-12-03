@@ -18,7 +18,7 @@ window.scriptCard=function(s){const r=reelOf(s);
 function loadSortable(){return window.Sortable?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
 async function bindDrag(){const wrap=document.querySelector('#scwrap .sck');if(!wrap)return;try{await loadSortable()}catch(_){return}
   [...wrap.querySelectorAll('.col')].forEach((c,i)=>{c.dataset.st=ST[i][0];if(c._s)return;
-    c._s=Sortable.create(c,{group:'scripts',draggable:'.sccard',animation:180,easing:'cubic-bezier(.2,.8,.2,1)',forceFallback:true,fallbackTolerance:4,delay:160,delayOnTouchOnly:true,
+    c._s=Sortable.create(c,{group:'scripts',draggable:'.sccard',animation:220,easing:'cubic-bezier(.2,.8,.2,1)',forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,touchStartThreshold:4,delay:150,delayOnTouchOnly:true,
       ghostClass:'scghost',chosenClass:'scchosen',dragClass:'scdragging',fallbackClass:'scdragging',
       onEnd:async e=>{const to=e.to.dataset.st,id=e.item.dataset.s;const s=SCRIPTS.find(x=>x.id===id);if(!s||e.from===e.to||s.status===to)return;
         await FB.update('scripts/'+id,{status:to,movedAt:new Date().toISOString()});cToast('«'+(s.title||'').slice(0,40)+'» → '+ST.find(x=>x[0]===to)[1])}})})}
