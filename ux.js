@@ -7,10 +7,10 @@
 (function(){
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toISOString().slice(0,10);
-const NAMES={leads:'Лиды и продажи',overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',calendar:'Календарь',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки',reflib:'Библиотека референсов',fixes:'Правки монтажёру',method:'Методология',refs:'Конкуренты и референсы',today:'Сегодня',carousels:'Карусели',reports:'Отчёты',unpack:'Распаковка и биография'};
+const NAMES={youtube:'YouTube',leads:'Лиды и продажи',overview:'Обзор',passport:'Паспорт проекта',library:'Библиотека мозга',tasks:'Задачи',notes:'Встречи и заметки',scripts:'Сценарии',cockpit:'Статистика',formats:'Форматы',queue:'Склад и выкладка',calendar:'Календарь',pipe:'Конвейер роликов',gloss:'Словарь',settings:'Настройки',reflib:'Библиотека референсов',fixes:'Правки монтажёру',method:'Методология',refs:'Конкуренты и референсы',today:'Сегодня',carousels:'Карусели',reports:'Отчёты',unpack:'Распаковка и биография'};
 
 /* ---------- 1. меню группами со счётчиками ---------- */
-const GROUPS=[['Работа',['overview','tasks','notes','scripts']],['Контент',['calendar','queue','pipe','cockpit','formats']],['Проект',['passport','gloss']],['Мой бизнес',['leads']],['Общее для всех клиентов',['library']],['',['settings']]];
+const GROUPS=[['Работа',['overview','tasks','notes','scripts']],['Контент',['calendar','queue','pipe','cockpit','youtube','formats']],['Проект',['passport','gloss']],['Мой бизнес',['leads']],['Общее для всех клиентов',['library']],['',['settings']]];
 function groupNav(){const nav=$('#nav');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped=1;
   GROUPS.forEach(([t,ks])=>{if(t){const h=document.createElement('div');h.className='navgrp';h.textContent=t;nav.append(h)}else{const h=document.createElement('div');h.className='navgrp sep';nav.append(h)}
     ks.forEach(k=>{const b=nav.querySelector(`[data-v="${k}"]`);if(b)nav.append(b)})});

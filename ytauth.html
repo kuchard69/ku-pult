@@ -1,0 +1,9 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KU Пульт — подключение YouTube</title></head>
+<body style="background:#0b0b0d;color:#eee;font:16px system-ui;display:grid;place-items:center;height:100vh;margin:0"><p id="m">Подключаю YouTube…</p>
+<script>
+/* Google возвращает сюда одноразовый код. Код кладём в память вкладки (sessionStorage) и возвращаемся в пульт —
+   там мост обменяет его на постоянный ключ. Сам код в адресной строке не задерживается */
+var q=new URLSearchParams(location.search),c=q.get('code'),s=q.get('state')||'ku',e=q.get('error');
+if(c){try{sessionStorage.setItem('ytcode',c);sessionStorage.setItem('ytstate',s)}catch(_){}location.replace('/#p='+encodeURIComponent(s)+'&v=youtube')}
+else document.getElementById('m').textContent=e==='access_denied'?'Доступ не выдан. Можно вернуться в пульт и нажать «Подключить YouTube» ещё раз':'Не получилось: '+(e||'нет кода');
+</script></body></html>
