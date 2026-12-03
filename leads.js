@@ -58,11 +58,12 @@ function render(){const el=document.getElementById('ldwrap');if(!el||VIEW!=='lea
   const ch=el.querySelector('#ldch');if(ch)ch.onchange=()=>{FCH=ch.value;render()};
   el.querySelectorAll('[data-lead]').forEach(c=>c.onclick=e=>{if(e.target.closest('a'))return;openLead(c.dataset.lead)});
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [y,m]=MONTH.split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.m),1);MONTH=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()});
-  // перетаскивание карточки в другой этап (на компьютере); на телефоне этап меняется в карточке
-  el.querySelectorAll('.ldcard').forEach(c=>{c.draggable=true;c.ondragstart=e=>e.dataTransfer.setData('text',c.dataset.lead)});
-  el.querySelectorAll('.ldcol').forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add('over')};col.ondragleave=()=>col.classList.remove('over');
-    col.ondrop=e=>{e.preventDefault();col.classList.remove('over');const id=e.dataTransfer.getData('text');const l=L.find(x=>x.id===id);if(!l||l.stage===col.dataset.st)return;
-      if(col.dataset.st==='lost'){openLead(id);setTimeout(()=>document.getElementById('ldlost')?.click(),50);return}moveStage(l,col.dataset.st)}})}
+  // перетаскивание карточки в другой этап — как в Trello (SortableJS): карточка наклоняется, место вставки подсвечено
+  const ls=()=>window.Sortable?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)});
+  ls().then(()=>el.querySelectorAll('.ldcol').forEach(col=>Sortable.create(col,{group:'leads',draggable:'.ldcard',animation:180,easing:'cubic-bezier(.2,.8,.2,1)',forceFallback:true,fallbackTolerance:4,delay:160,delayOnTouchOnly:true,
+    ghostClass:'scghost',chosenClass:'scchosen',dragClass:'scdragging',fallbackClass:'scdragging',
+    onEnd:e=>{const id=e.item.dataset.lead,to=e.to.dataset.st;const l=L.find(x=>x.id===id);if(!l||e.from===e.to||l.stage===to)return;
+      if(to==='lost'){render();openLead(id);setTimeout(()=>document.getElementById('ldlost')?.click(),50);return}moveStage(l,to)}}))).catch(()=>{})}
 
 function cardHTML(l){const sd=days(stageAt(l));const n=l.next||{};
   const step=!OPEN.includes(l.stage)?'':noStep(l)?'<span class="ldwarn">нет следующего шага</span>':`<span class="${late(l)?'ldwarn':'ldstep'}">${esc(n.text||'шаг')} · ${new Date(n.date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}</span>`;

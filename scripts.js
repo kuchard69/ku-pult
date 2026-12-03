@@ -13,13 +13,15 @@ window.scriptCard=function(s){const r=reelOf(s);
    <div class="sctags">${s.rubric?`<span class="sctag rub">${esc(s.rubric)}</span>`:'<span class="sctag none">без рубрики</span>'}${s.format?`<span class="sctag">${esc(s.format)}</span>`:''}</div>
    ${r?`<small class="screel">${esc(r.id)} · ${r.status==='posted'?'выложен':'в Складе'}</small>`:''}${shortSrc(s)?`<small class="scsrc">${esc(shortSrc(s))}</small>`:''}</div>`};
 
-// перетаскивание между колонками
-function bindDrag(){const wrap=document.querySelector('#scwrap .sck');if(!wrap)return;const cols=[...wrap.querySelectorAll('.col')];
-  cols.forEach((c,i)=>{c.dataset.st=ST[i][0];
-    c.ondragover=e=>{e.preventDefault();c.classList.add('drop')};c.ondragleave=()=>c.classList.remove('drop');
-    c.ondrop=async e=>{e.preventDefault();c.classList.remove('drop');const id=e.dataTransfer.getData('text/plain');const s=SCRIPTS.find(x=>x.id===id);if(!s||s.status===c.dataset.st)return;
-      await FB.update('scripts/'+id,{status:c.dataset.st,movedAt:new Date().toISOString()});cToast('«'+(s.title||'').slice(0,40)+'» → '+ST[i][1])}});
-  wrap.querySelectorAll('[draggable]').forEach(el=>{el.ondragstart=e=>{e.dataTransfer.setData('text/plain',el.dataset.s);el.classList.add('drag')};el.ondragend=()=>el.classList.remove('drag')})}
+// перетаскивание между колонками — как в Trello: карточка поднимается и слегка наклоняется, на месте вставки — мягкое место-заглушка,
+// остальные карточки плавно расступаются (SortableJS, та же библиотека, что в «Задачах»)
+function loadSortable(){return window.Sortable?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
+async function bindDrag(){const wrap=document.querySelector('#scwrap .sck');if(!wrap)return;try{await loadSortable()}catch(_){return}
+  [...wrap.querySelectorAll('.col')].forEach((c,i)=>{c.dataset.st=ST[i][0];if(c._s)return;
+    c._s=Sortable.create(c,{group:'scripts',draggable:'.sccard',animation:180,easing:'cubic-bezier(.2,.8,.2,1)',forceFallback:true,fallbackTolerance:4,delay:160,delayOnTouchOnly:true,
+      ghostClass:'scghost',chosenClass:'scchosen',dragClass:'scdragging',fallbackClass:'scdragging',
+      onEnd:async e=>{const to=e.to.dataset.st,id=e.item.dataset.s;const s=SCRIPTS.find(x=>x.id===id);if(!s||e.from===e.to||s.status===to)return;
+        await FB.update('scripts/'+id,{status:to,movedAt:new Date().toISOString()});cToast('«'+(s.title||'').slice(0,40)+'» → '+ST.find(x=>x[0]===to)[1])}})})}
 const rs0=window.renderScripts;window.renderScripts=function(){rs0();bindDrag();
   const p=document.querySelector('#scwrap .panel');if(p&&!p.querySelector('.schint'))p.insertAdjacentHTML('beforeend','<p class="m schint">Карточки можно перетаскивать между колонками. Когда монтажёр сдаёт ролик по сценарию, конвейер сам переносит карточку в «Смонтирован» и привязывает ролик</p>')};
 
