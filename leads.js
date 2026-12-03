@@ -169,8 +169,8 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
 
 // окно карточки справа можно растянуть или сузить за левый край — на компьютере; ширина запоминается
 (function(){const d=document.getElementById('drawer');if(!d||d._rs)return;d._rs=1;let w=0;try{w=+localStorage.getItem('kp-drawer-w')||0}catch(_){}
-  const apply=()=>{if(w&&innerWidth>900)d.style.width=Math.min(Math.max(w,420),innerWidth-120)+'px';else d.style.width=''};apply();addEventListener('resize',apply);
-  const add=()=>{if(innerWidth<=900||d.querySelector(':scope>.dresize'))return;const h=document.createElement('div');h.className='dresize';h.title='Потяни, чтобы изменить ширину';d.prepend(h);
+  const apply=()=>{if(w&&innerWidth>900)d.style.width=Math.min(Math.max(w,420),innerWidth-120)+'px';else d.style.width='';const h=d.querySelector(':scope>.dresize');if(h)h.style.left=d.getBoundingClientRect().left+'px'};apply();addEventListener('resize',apply);
+  const add=()=>{if(innerWidth<=900||d.querySelector(':scope>.dresize'))return;const h=document.createElement('div');h.className='dresize';h.title='Потяни, чтобы изменить ширину';d.prepend(h);h.style.left=d.getBoundingClientRect().left+'px';
     h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);document.body.classList.add('dresizing');
       h.onpointermove=ev=>{w=innerWidth-ev.clientX;apply()};h.onpointerup=()=>{h.onpointermove=null;document.body.classList.remove('dresizing');try{localStorage.setItem('kp-drawer-w',String(Math.round(w)))}catch(_){}}}};
   new MutationObserver(add).observe(d,{childList:true});add()})();

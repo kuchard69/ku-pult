@@ -811,7 +811,7 @@ html.cved2-on,html.cved2-on body{overflow:hidden}
 .ldcall{margin-top:12px;border:1px solid var(--hair);border-radius:14px;padding:12px 14px;background:var(--soft)}.ldcall summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;list-style:none}.ldcall summary::-webkit-details-marker{display:none}
 .ldcall summary small{color:var(--ink-3);font-size:12px}.ldsum2{margin-top:10px;font-size:14px;line-height:1.5}.ldtr{margin-top:10px}.ldtr summary{color:var(--accent);font-size:13px}.ldtr p{font-size:13px;color:var(--ink-2);line-height:1.5;max-height:320px;overflow:auto}
 /* растягивание окна карточки */
-.dresize{position:absolute;left:0;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:5}
+.dresize{position:fixed;top:0;bottom:0;width:10px;margin-left:-5px;cursor:ew-resize;z-index:31;flex:none}
 .dresize::after{content:"";position:absolute;left:3px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:4px;background:var(--hair);opacity:0;transition:opacity .15s}
 #drawer:hover .dresize::after,.dresizing .dresize::after{opacity:1}
 body.dresizing{cursor:ew-resize;user-select:none}
