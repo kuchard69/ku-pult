@@ -92,17 +92,27 @@ function scoreInstr(key){
   const raw=key==='att'?`досмотр ${pct(median(cur.map(p=>p.dosm)))}`:key==='spr'?`${dec(median(cur.map(p=>p.sr)))} сохр.+реп. на 1000 охвата`:`${dec(median(cur.map(p=>p.fr)))} подписки на 1000 охвата`;
   return {c:LEVEL(m),k:SCORES[key]+help(key,glossItem(key)),v:`${xf(m)} <small>${LVL[LEVEL(m)]}</small>`,x:bar(m),m:`${SCORE_Q[key]}. Типичный ролик периода: ${raw}. ${trend}${allNote}`};
 }
+// Склад — живые цифры из Склада пульта (ролики клиента), а не из старой выгрузки таблицы.
+// Готов к выкладке = утверждён (ролик от монтажёра после «Утвердить») или старый ролик из таблицы без пометки «ждём согласования».
+// Темп — сколько роликов в день ставит сетка; меняется здесь и сразу пересобирает план на Маке
+const PACE=[[1,'1'],[2,'2'],[3,'3'],[4,'4'],['alt','3 и 2 по очереди']];
+const paceNum=p=>p==='alt'?2.5:(+p||2.5);
+window.reelReady=r=>!r.hold&&(r.approved===true||(!r.auto&&r.approved!==false));
 function stockInstr(){
-  if(!P.stock)return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'не заведён',x:'',m:'Склад @ku_chard ещё не ведётся. Как только монтажёр начнёт сдавать ролики в папку, здесь появятся остатки и запас.'};
-  const s=P.stock,cnt=st=>s.filter(x=>x[2]===st).length;const q=cnt('Запланирован'),cap=cnt('Подпись готова'),ed=cnt('Смонтирован'),out=cnt('Опубликован');
-  const daysQ=Math.floor(q/RATE),daysAll=Math.floor((q+cap+ed)/RATE);const need=Math.max(0,7*RATE-q);
-  const alert=daysQ<7;
-  const leg=[[out,'var(--good)','вышли'],[q,'var(--accent)','в очереди'],[cap,'var(--mid)','на утверждении'],[ed,'var(--band3)','смонтированы']];
-  const tot=s.length;
+  const rs=(typeof LIVE!=='undefined'&&LIVE?LIVE:[]).filter(r=>(r.client||'ko')===CUR);
+  if(!rs.length)return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'пусто',x:'',m:'В Складе этого клиента пока нет роликов. Они появятся, когда монтажёр сдаст их в папку и конвейер их разберёт.'};
+  const td=todayISO(),plan=rs.filter(r=>r.status==='plan');
+  const ready=plan.filter(reelReady),wait=plan.filter(r=>r.auto&&!r.approved&&!r.hold),hold=plan.filter(r=>r.hold),out=rs.filter(r=>r.status==='posted');
+  const pace=((CL[CUR]||{}).pipe||{}).perDay||'alt',per=paceNum(pace);
+  const daysReady=Math.floor(ready.length/per),daysAll=Math.floor(plan.length/per);
+  const last=plan.map(r=>r.date).filter(Boolean).sort().pop()||'';const late=plan.filter(r=>r.date&&r.date<td).length;
+  const need=Math.max(0,Math.ceil(7*per)-ready.length),alert=daysReady<7;
+  const leg=[[out.length,'var(--good)','вышли'],[ready.length,'var(--accent)','готовы к выкладке'],[wait.length,'var(--mid)','ждут утверждения'],[hold.length,'var(--band3)','ждут согласования']];
+  const tot=Math.max(1,leg.reduce((a,x)=>a+x[0],0));
   return {c:alert?'alert':'ok',k:'Склад'+help('stock',glossItem('stock')),
-    v:`${q} <small>в очереди · хватит на ${daysQ} дн.</small>`,
+    v:`${ready.length} <small>готовы · хватит на ${daysReady} дн.</small>`,
     x:`<div class="stack">${leg.map(([n,c])=>`<i style="width:${n/tot*100}%;background:${c}"></i>`).join('')}</div><div class="leg">${leg.map(([n,c,t])=>`<span><i style="background:${c}"></i>${t} ${n}</span>`).join('')}</div>`,
-    m:`Темп <select id="rate" class="mini" aria-label="Роликов в день">${[1,2,3,5].map(r=>`<option value="${r}" ${r===RATE?'selected':''}>${r}</option>`).join('')}</select> в день. Всего на складе хватит на ${daysAll} дн.${alert?`<span class="warnline">Утверждённых меньше чем на неделю: утверди ещё ${need}. На утверждении ${cap}, без подписи и обложки ${ed}.</span>`:''}`};
+    m:`Темп <select id="rate" class="mini" aria-label="Роликов в день">${PACE.map(([v,t])=>`<option value="${v}" ${String(v)===String(pace)?'selected':''}>${t}</option>`).join('')}</select> в день. Всего в плане ${plan.length} — хватит на ${daysAll} дн., план расписан до ${last?ruDate(last):'—'}.${late?` Просрочено ${late}.`:''}${alert?`<span class="warnline">Готовых меньше чем на неделю: утверди ещё ${need} — на утверждении ${wait.length}.</span>`:''}`};
 }
 function durInstr(){
   const cur=inPeriod(P.posts);const B=[['до 30 с',0,30],['30–45 с',30,45],['45–60 с',45,60],['больше 60 с',60,1e4]];
@@ -116,7 +126,9 @@ function durInstr(){
 function renderInstr(){
   const cards=[stockInstr(),scoreInstr('att'),scoreInstr('spr'),scoreInstr('gro'),durInstr()];
   document.getElementById('instr').innerHTML=cards.map(c=>`<div class="ins glass lv-${c.c}"><div class="k">${c.k}</div><div class="v">${c.v}</div>${c.x}<div class="m">${c.m}</div></div>`).join('');
-  const r=document.getElementById('rate');if(r)r.onchange=e=>{RATE=+e.target.value;PLAN=null;renderInstr();renderQueue()};
+  const r=document.getElementById('rate');if(r)r.onchange=async e=>{const v=e.target.value==='alt'?'alt':+e.target.value;RATE=paceNum(v);PLAN=null;
+    try{await FB.update('clients/'+CUR,{'pipe.perDay':v});const jid='arrange_'+Date.now().toString(36);await FB.set('jobs/'+jid,{type:'arrange',client:CUR,by:FB.email,status:'queued',createdAt:new Date().toISOString()});
+      cToast('Темп сохранён — мост пересобирает план')}catch(err){cToast('Не сохранилось: '+(err.code||'ошибка'))}renderInstr();renderQueue()};
 }
 document.getElementById('period').addEventListener('click',e=>{const b=e.target.closest('[data-per]');if(!b)return;PERIOD=b.dataset.per==='all'?'all':+b.dataset.per;
   document.querySelectorAll('#period [data-per]').forEach(x=>x.classList.toggle('on',x===b));renderInstr()});
@@ -183,7 +195,7 @@ function renderFormats(){
 
 /* ===== словарь ===== */
 const GLOSS={
-  stock:'<b>Склад</b> — все ролики, которые сдал монтажёр. Статусы: <i>смонтирован</i> (видео готово, текстов нет) → <i>на утверждении</i> (робот сделал заголовок, подпись, обложку — ждёт твоего «да») → <i>в очереди</i> (утверждён, стоит дата) → <i>вышел</i>. Цвета полоски: зелёный — вышли, синий — в очереди, жёлтый — на утверждении, серый — смонтированы. <b>Запас</b> = роликов в очереди ÷ темп. Правило: утверждённых должно хватать минимум на 7 дней.',
+  stock:'<b>Склад</b> — ролики клиента в пульте. <i>Готовы к выкладке</i> — утверждённые (кнопка «Утвердить» в карточке ролика или закрытая задача «Утвердить Б-…») и старые ролики из таблицы без пометки «ждём согласования». <i>Ждут утверждения</i> — пришли от монтажёра, ещё не утверждены: сетка не ставит их на сегодня и завтра. <i>Ждут согласования</i> — коллаборации, пока партнёр не согласовал: не раньше чем через 3 дня. Запас в днях = готовые ÷ темп.',
   att:'<b>Внимание</b> — смотрят ли ролик. Считается из досмотра: среднее время просмотра ÷ длительность (у @ku_chard ещё учитывается старт — доля тех, кто не пролистал первые 3 секунды). Показывается как «во сколько раз лучше обычного ролика этого блога».',
   spr:'<b>Распространение</b> — сохраняют ли и пересылают. Сохранения + репосты на 1000 охвата. Репост приводит новых зрителей, которых алгоритм сам бы не показал; сохранение значит «полезно, вернусь».',
   gro:'<b>Рост</b> — подписываются ли. Подписки на 1000 охвата. Для @ku_chard через API недоступно — нужна выгрузка Meta Business Suite.',

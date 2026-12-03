@@ -65,10 +65,22 @@ function render(){const el=document.getElementById('fxwrap');if(!el)return;const
 // в карточке ролика: имя файла монтажёра и правки
 const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const r=((typeof LIVE_ALL!=='undefined'&&LIVE_ALL)||[]).find(x=>x.key===key);const d=document.getElementById('drawer');if(!r||!d)return;
   const head=d.querySelector('.dhead');if(!head||d.querySelector('#fxinfo'))return;const its=items(r),st=status(r);
-  head.insertAdjacentHTML('afterend',`<div class="sec" id="fxinfo"><p class="m">Файл монтажёра: <b>${esc(r.srcName||'—')}</b>${r.shoot?` · папка ${esc(r.shoot)}`:''}</p>
+  const ok=window.reelReady?reelReady(r):!!r.approved;
+  head.insertAdjacentHTML('afterend',`<div class="sec" id="fxinfo"><div class="fxapp"><span class="pill ${r.hold?'v-mid':ok?'v-good':'v-bad'}">${r.hold?'ждёт согласования':ok?'готов к выкладке':'не утверждён'}</span>
+    ${r.status==='plan'?`<button class="btn ${ok?'ghost':''}" type="button" id="fxok">${r.approved?'Снять утверждение':'Утвердить ролик'}</button>`:''}
+    <label class="fxhold"><input type="checkbox" id="fxhold"${r.hold?' checked':''}> Коллаборация — ждём согласования партнёра</label></div>
+    <p class="m">Файл монтажёра: <b>${esc(r.srcName||'—')}</b>${r.shoot?` · папка ${esc(r.shoot)}`:''}</p>
     ${['open','checking'].includes(st)?`<p class="m"><span class="pill v-bad">правки: ${its.length}</span> <a href="#" id="fxgo">открыть в «Правках монтажёру»</a></p>`:''}</div>`);
+  const ob=d.querySelector('#fxok');if(ob)ob.onclick=async()=>{const v=!r.approved;await FB.update('reels/'+key,{approved:v,approvedAt:v?new Date().toISOString():'',approvedBy:v?FB.email:'',needApproval:false});
+    if(v)for(const t of (TASKS||[]).filter(t=>t.reel===key&&!t.done&&/^Утвердить/.test(t.title||'')))await FB.update('tasks/'+t.id,{done:true,doneAt:new Date().toISOString()});
+    r.approved=v;cToast(v?'Ролик утверждён — сетка может ставить его на ближайшие дни':'Утверждение снято');closeCard();openLive(key)};
+  const hb=d.querySelector('#fxhold');if(hb)hb.onchange=async()=>{await FB.update('reels/'+key,{hold:hb.checked});r.hold=hb.checked;cToast(hb.checked?'Отмечено: ждём согласования — раньше чем через 3 дня не встанет':'Пометка снята')};
   const g=d.querySelector('#fxgo');if(g)g.onclick=e=>{e.preventDefault();closeCard();goView('fixes');setTimeout(()=>{const c=document.getElementById('fx-'+key);if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},200)}};
 
+// закрытая задача «Утвердить Б-…» утверждает и сам ролик — где бы её ни закрыли (задачи, «Сегодня», карточка)
+const up0=FB.update;FB.update=async function(p,d){const res=await up0.call(FB,p,d);
+  try{if(/^tasks\//.test(p)&&d&&d.done===true){const t=(TASKS||[]).find(x=>x.id===p.slice(6));if(t&&t.reel&&/^Утвердить/.test(t.title||''))await up0.call(FB,'reels/'+t.reel,{approved:true,approvedAt:new Date().toISOString(),approvedBy:FB.email,needApproval:false})}}catch(_){}
+  return res};
 setup();
 const gv=window.goView;window.goView=function(v){gv(v);if(v==='fixes')render()};
 // перерисовка при обновлении Склада и счётчик в меню

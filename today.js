@@ -18,7 +18,7 @@ function setup(){if(document.getElementById('v-today'))return;
   if(typeof TT2!=='undefined')TT2.today='Сегодня'}
 
 function reelRow(r){const late=r.date<today();return `<button type="button" class="tdrow" data-rk="${esc(r.key)}"><span class="tdcv">${r.thumb?`<img src="${esc(r.thumb)}" alt="">`:''}</span>
-  <span class="tdt"><b>${esc(r.time||'')} · ${esc(r.type||'')}${late?' · просрочен с '+esc(dd(r.date)):''}</b><span>${esc(r.id||'')} ${esc(r.name||r.about||'')}</span></span></button>`}
+  <span class="tdt"><b>${esc(r.time||'')} · ${esc(r.type||'')}${late?' · просрочен с '+esc(dd(r.date)):''}</b>${r.hold?'<em class="tdflag">ждёт согласования</em>':(window.reelReady&&!reelReady(r))?'<em class="tdflag">не утверждён</em>':''}<span>${esc(r.id||'')} ${esc(r.name||r.about||'')}</span></span></button>`}
 function taskRow(t){const late=t.due<today(),td=t.due===today();return `<div class="tdtask${late?' late':''}"><button type="button" class="tdchk" data-done="${esc(t.id)}" aria-label="Отметить готовой"></button>
   <button type="button" class="tdtt" data-tid="${esc(t.id)}"><span>${esc(t.title||'')}</span><small>${esc([t.who,late?'просрочена с '+dd(t.due):td?'сегодня':dd(t.due)].filter(Boolean).join(' · '))}</small></button></div>`}
 
