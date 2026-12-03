@@ -788,3 +788,32 @@ html.cved2-on,html.cved2-on body{overflow:hidden}
 .brow.clk2{border-radius:10px;transition:background .15s}.brow.clk2:hover{background:var(--soft)}
 .nrow{border-radius:10px;transition:background .15s}.nrow:hover{background:var(--soft)}
 .ldcard{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,border-color .18s}.ldcard:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--hair));box-shadow:0 8px 20px rgba(0,0,0,.22)}
+/* Карточка лида: порядок и воздух. Сетка 4/8 px: подпись → поле 6 px, поле → поле 14 px, блок → блок 22 px; поля одной высоты 44 px (Apple HIG — зона нажатия от 44 px) */
+#drawer .sec{padding-top:22px;margin-top:22px}
+#drawer .sec h4{margin:0 0 6px;font-size:15px}
+#drawer .sec>.m{margin:0 0 12px;font-size:13px;line-height:1.45}
+.ldname,.ldco{box-sizing:border-box;border:1px solid transparent!important;border-radius:12px;padding:8px 12px!important;margin-left:-12px;width:calc(100% + 12px)!important;background:transparent!important;transition:border-color .15s,background .15s}
+.ldname{font-size:22px!important;line-height:1.25;margin-top:8px}.ldco{font-size:14px!important;margin-top:2px}
+.ldname:hover,.ldco:hover{background:var(--soft)!important}.ldname:focus,.ldco:focus{outline:none;border-color:var(--hair)!important;background:var(--field)!important}
+.ldf{gap:6px;margin-top:14px;font-size:12.5px}
+.ldf input,.ldf select,.ldf textarea,.ldaddf input,.ldnotef textarea{box-sizing:border-box;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--hair);background:var(--field);color:var(--ink);font:inherit;font-size:16px;line-height:1.35;transition:border-color .15s,box-shadow .15s}
+.ldf input:focus,.ldf select:focus,.ldf textarea:focus,.ldaddf input:focus,.ldnotef textarea:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 60%,var(--hair));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.ldf select{appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
+.ldf textarea{resize:vertical;min-height:88px}
+.ldrow2,.ldrow3{gap:14px}
+.ldprog{gap:4px}
+.ldprog button{padding:9px 6px;min-height:52px;justify-content:center;border-radius:10px!important}
+.ldprog b{white-space:normal;overflow:visible;text-overflow:clip;font-size:11.5px;line-height:1.2;text-align:center}
+.ldact{gap:10px;margin-top:14px}
+.lddocs{gap:10px}.lddoc{padding:12px 14px;border-radius:14px;gap:8px}
+.ldcallin{display:flex;gap:10px;flex-wrap:wrap}.ldfile{position:relative;overflow:hidden;cursor:pointer}.ldfile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ldcall{margin-top:12px;border:1px solid var(--hair);border-radius:14px;padding:12px 14px;background:var(--soft)}.ldcall summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;list-style:none}.ldcall summary::-webkit-details-marker{display:none}
+.ldcall summary small{color:var(--ink-3);font-size:12px}.ldsum2{margin-top:10px;font-size:14px;line-height:1.5}.ldtr{margin-top:10px}.ldtr summary{color:var(--accent);font-size:13px}.ldtr p{font-size:13px;color:var(--ink-2);line-height:1.5;max-height:320px;overflow:auto}
+/* растягивание окна карточки */
+.dresize{position:absolute;left:0;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:5}
+.dresize::after{content:"";position:absolute;left:3px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:4px;background:var(--hair);opacity:0;transition:opacity .15s}
+#drawer:hover .dresize::after,.dresizing .dresize::after{opacity:1}
+body.dresizing{cursor:ew-resize;user-select:none}
+.scdragging{background:var(--sheet)!important}
+@media (max-width:700px){.ldprog{grid-template-columns:repeat(3,1fr)}}

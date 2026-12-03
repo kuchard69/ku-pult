@@ -111,8 +111,8 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
   const feed=[...(l.feed||[]).map(x=>({...x,t:'note'})),...(l.hist||[]).map(x=>({at:x.at,text:'Этап: '+stg(x.stage)[1],t:'stage'}))].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><span class="ldst st-${l.stage||'new'}">${stg(l.stage)[1]}</span>
      <input class="ldname" data-f="name" value="${esc(l.name||'')}" placeholder="Имя клиента"><input class="ldco" data-f="company" value="${esc(l.company||'')}" placeholder="Компания или проект"></div><button class="close" type="button" id="dClose">×</button></div>
-   <div class="sec"><div class="ldprog">${PG.map((s,k)=>{const dd=dIn(s[0]);return `<button type="button" data-go="${s[0]}" class="${l.stage==='lost'||l.stage==='pool'?'':k<i?'done':k===i?'cur':''}" title="${esc(s[2])}"><b>${s[1]}</b><small>${dd!=null?dd+' дн.':''}</small></button>`}).join('')}</div>
-     <div class="ldact">${l.stage!=='won'?'<button class="btn" type="button" id="ldwon">Оплатил</button>':''}${l.stage!=='lost'?'<button class="btn ghost" type="button" id="ldlost">Отказ</button>':''}${!OPEN.includes(l.stage)?`<button class="btn ghost" type="button" data-go="new">${l.stage==='pool'?'Взять в работу':'Вернуть в работу'}</button>`:''}${OPEN.includes(l.stage)?'<button class="btn ghost" type="button" data-go="pool">В потенциальные</button>':''}</div>
+   <div class="sec"><div class="ldprog">${PG.map((s,k)=>{const dd=dIn(s[0]);return `<button type="button" data-stg="${s[0]}" class="${l.stage==='lost'||l.stage==='pool'?'':k<i?'done':k===i?'cur':''}" title="${esc(s[2])}"><b>${s[1]}</b><small>${dd!=null?dd+' дн.':''}</small></button>`}).join('')}</div>
+     <div class="ldact">${l.stage!=='won'?'<button class="btn" type="button" id="ldwon">Оплатил</button>':''}${l.stage!=='lost'?'<button class="btn ghost" type="button" id="ldlost">Отказ</button>':''}${!OPEN.includes(l.stage)?`<button class="btn ghost" type="button" data-stg="new">${l.stage==='pool'?'Взять в работу':'Вернуть в работу'}</button>`:''}${OPEN.includes(l.stage)?'<button class="btn ghost" type="button" data-stg="pool">В потенциальные</button>':''}</div>
      <div id="ldlostbox" hidden><div class="ldchips">${cfg('lost').map(r=>`<button type="button" class="chip" data-lr="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
      ${l.stage==='lost'?`<p class="m">Причина отказа: <b>${esc(l.lostReason||'не указана')}</b></p>`:''}</div>
    ${OPEN.includes(l.stage)?`<div class="sec ldnext${noStep(l)||late(l)?' warn':''}"><h4>Следующий шаг</h4><p class="m">У каждой открытой сделки должен быть шаг с датой — иначе она зависнет</p><div class="ldrow2">${F('next.text','Что делаем','text','Созвониться, отправить КП…')}${F('next.date','Когда','date')}</div></div>`:''}
@@ -125,6 +125,10 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
      <div class="lddocs">${DOCS.map(([k,t])=>{const items=(l.docs||[]).filter(x=>x.kind===k);return `<div class="lddoc${items.length?' has':''}"><div class="lddh"><b>${t}</b><button type="button" class="ldadd" data-add="${k}">+ ссылка</button></div>
        ${items.map(x=>`<div class="lditem"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a><small>${(x.at||'').slice(0,10)}</small><button type="button" class="ldx" data-rm="${esc(x.id)}" title="Убрать">×</button></div>`).join('')}
        <form class="ldaddf" data-form="${k}" hidden><input name="url" placeholder="https://…" required><input name="title" placeholder="Название (необязательно)"><button class="btn" type="submit">Добавить</button></form></div>`}).join('')}</div></div>
+   <div class="sec"><h4>Созвоны</h4><p class="m">Загрузи запись разговора (аудио или видео) или расшифровку — Мак расшифрует, а Claude выпишет итог: о чём договорились, бюджет, сроки, сомнения клиента и следующий шаг</p>
+     <div class="ldcallin"><label class="btn ghost ldfile">Загрузить запись или файл<input type="file" id="ldcf" accept="audio/*,video/*,.txt,.md,.docx,.pdf,.m4a,.mp3,.wav,.mp4,.mov,.webm,.ogg,.opus"></label><button type="button" class="btn ghost" id="ldpaste">Вставить текст</button></div>
+     <form id="ldct" class="ldnotef" hidden><textarea name="t" rows="5" placeholder="Вставь расшифровку созвона"></textarea><button class="btn" type="submit">Разобрать</button></form><p class="m" id="ldcst"></p>
+     ${(l.calls||[]).slice().reverse().map((c,k)=>`<details class="ldcall"${k===0?' open':''}><summary><b>Созвон ${new Date(c.at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</b>${c.name?`<small>${esc(c.name)}</small>`:''}</summary><div class="ldsum2">${esc(c.summary||'').replace(/\n/g,'<br>')}</div>${c.transcript?`<details class="ldtr"><summary>Расшифровка</summary><p>${esc(c.transcript).replace(/\n/g,'<br>')}</p></details>`:''}</details>`).join('')}</div>
    <div class="sec"><h4>Контакты</h4><div class="ldrow2">${F('contact.phone','Телефон / WhatsApp','tel')}${F('contact.tg','Telegram','text','@ник')}</div><div class="ldrow2">${F('contact.ig','Instagram','text','@ник')}${F('contact.email','Почта','email')}</div></div>
    <div class="sec"><h4>Лента</h4><form id="ldnote" class="ldnotef"><textarea name="t" rows="2" placeholder="Заметка: итог созвона, договорённость, что важно клиенту"></textarea><button class="btn" type="submit">Добавить</button></form>
      <div class="ldfeed">${feed.map(x=>`<div class="ldev ${x.t}"><small>${new Date(x.at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small><p>${esc(x.text)}</p></div>`).join('')}</div></div>
@@ -134,7 +138,7 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
   // автосохранение каждого поля, без кнопки «Сохранить»
   d.querySelectorAll('[data-f]').forEach(inp=>{inp.oninput=inp.onchange=()=>{clearTimeout(inp._t);inp._t=setTimeout(async()=>{const k=inp.dataset.f;let v=inp.value;if(inp.type==='number')v=v===''?null:+v;
     const upd={};if(k.includes('.')){const [p,q]=k.split('.');upd[p]={...(l[p]||{}),[q]:v};l[p]=upd[p]}else{upd[k]=v;l[k]=v}await FB.update('leads/'+l.id,upd);const s=document.getElementById('ldsv');if(s)s.textContent='сохранено'},600)}});
-  d.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go!==l.stage)moveStage(l,b.dataset.go)});
+  d.querySelectorAll('[data-stg]').forEach(b=>b.onclick=()=>{if(b.dataset.stg!==l.stage)moveStage(l,b.dataset.stg)});
   const won=d.querySelector('#ldwon');if(won)won.onclick=()=>moveStage(l,'won');
   const lo=d.querySelector('#ldlost');if(lo)lo.onclick=()=>{d.querySelector('#ldlostbox').hidden=false};
   d.querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>moveStage(l,'lost',{lostReason:b.dataset.lr}));
@@ -142,11 +146,34 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
   d.querySelectorAll('[data-form]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const url=f.url.value.trim();if(!/^https?:\/\//.test(url)){cToast('Нужна ссылка, начинается с https://');return}
     const item={id:Math.random().toString(36).slice(2,9),kind:f.dataset.form,url,title:f.title.value.trim(),at:new Date().toISOString()};await FB.update('leads/'+l.id,{docs:[...(l.docs||[]),item]});cToast('Документ добавлен')});
   d.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>FB.update('leads/'+l.id,{docs:(l.docs||[]).filter(x=>x.id!==b.dataset.rm)}));
+  // созвон: аудио/видео уходит на Мак частями (как записи встреч), текст — сразу; итог мост сам дописывает в карточку (calls)
+  const CALLP='Это созвон Роберта (контент-продюсер, продакшн) с потенциальным клиентом. По тексту ниже выпиши по-русски, коротко, без эмодзи:\n1. Итог в 2–3 предложениях.\n2. О чём договорились — списком: кто, что и к какому сроку.\n3. Запрос клиента его словами.\n4. Бюджет и сроки, если называли.\n5. Сомнения и возражения клиента.\n6. Следующий шаг.\nНичего не выдумывай: если чего-то в разговоре не было — пиши «не обсуждали».\n\nРасшифровка:';
+  const cst=d.querySelector('#ldcst'),say=t=>{if(cst)cst.textContent=t};
+  const queue=async extra=>{const jid='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await FB.set('jobs/'+jid,{type:'leadcall',client:'',lead:l.id,prompt:CALLP,by:FB.email,status:'queued',createdAt:new Date().toISOString(),...extra});return jid};
+  d.querySelector('#ldpaste').onclick=()=>{const f=d.querySelector('#ldct');f.hidden=!f.hidden;if(!f.hidden)f.t.focus()};
+  d.querySelector('#ldct').onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(t.length<40){cToast('Вставь расшифровку целиком');return}await queue({input:t.slice(0,150000),name:'текст'});e.target.t.value='';e.target.hidden=true;say('Claude разбирает созвон — итог появится здесь через минуту-две')};
+  d.querySelector('#ldcf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(f.size>150*1024*1024){cToast('Файл больше 150 МБ');return}
+    const media=f.type.startsWith('audio/')||f.type.startsWith('video/')||/^(mp3|m4a|wav|aac|ogg|opus|flac|mp4|mov|webm|mkv)$/.test(ext);
+    try{if(media){const jid='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),CH=700000;
+        const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});const n=Math.ceil(b64.length/CH);
+        for(let i=0;i<n;i++){await FB.set('audio/'+jid+'_'+i,{job:jid,i,n,s:b64.slice(i*CH,(i+1)*CH)});say('Загружаю запись '+Math.round((i+1)/n*100)+'%')}
+        await FB.set('jobs/'+jid,{type:'audio',client:'',lead:l.id,ext,name:f.name,prompt:CALLP,by:FB.email,status:'queued',createdAt:new Date().toISOString()});
+        say('Мак расшифровывает запись, потом Claude выпишет итог — появится здесь сам, можно закрыть карточку')}
+      else{say('Читаю файл…');const t=window.readMaterial?await window.readMaterial(f):await f.text();await queue({input:String(t).slice(0,150000),name:f.name});say('Claude разбирает созвон — итог появится здесь через минуту-две')}}
+    catch(err){say('Не получилось: '+(err.message||err))}e.target.value=''};
   d.querySelector('#ldnote').onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;await FB.update('leads/'+l.id,{feed:[...(l.feed||[]),{at:new Date().toISOString(),text:t}]});e.target.t.value=''};
   const tc=d.querySelector('#ldtoclient');if(tc&&!l.client)tc.onclick=async()=>{const cid=(l.name||'client').toLowerCase().replace(/[^a-zа-я0-9]+/gi,'').slice(0,12)||('c'+Date.now().toString(36));
     await FB.set('clients/'+cid,{name:l.name||cid,handle:l.company||'',createdAt:new Date().toISOString(),fromLead:l.id});await FB.update('leads/'+l.id,{client:cid});cToast('Клиент «'+(l.name||cid)+'» заведён в пульте')};
   d.querySelector('#lddel').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить? Нажми ещё раз';return}await FB.del('leads/'+l.id);OPENID=null;closeCard();cToast('Лид удалён')}}
 
+// окно карточки справа можно растянуть или сузить за левый край — на компьютере; ширина запоминается
+(function(){const d=document.getElementById('drawer');if(!d||d._rs)return;d._rs=1;let w=0;try{w=+localStorage.getItem('kp-drawer-w')||0}catch(_){}
+  const apply=()=>{if(w&&innerWidth>900)d.style.width=Math.min(Math.max(w,420),innerWidth-120)+'px';else d.style.width=''};apply();addEventListener('resize',apply);
+  const add=()=>{if(innerWidth<=900||d.querySelector(':scope>.dresize'))return;const h=document.createElement('div');h.className='dresize';h.title='Потяни, чтобы изменить ширину';d.prepend(h);
+    h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);document.body.classList.add('dresizing');
+      h.onpointermove=ev=>{w=innerWidth-ev.clientX;apply()};h.onpointerup=()=>{h.onpointermove=null;document.body.classList.remove('dresizing');try{localStorage.setItem('kp-drawer-w',String(Math.round(w)))}catch(_){}}}};
+  new MutationObserver(add).observe(d,{childList:true});add()})();
 setup();
 const gv=window.goView;window.goView=function(v){gv(v);if(v==='leads'){watch();render()}};
 // счётчик «без следующего шага» в меню — один раз при входе (лидов немного, это десятки чтений, а не сотни)
