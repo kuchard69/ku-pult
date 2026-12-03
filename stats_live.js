@@ -111,6 +111,21 @@ const oc0=window.openCard;window.openCard=async function(p,row){oc0(p,row);const
 // мост пишет публикации пачками — склеиваем частые обновления в одно
 // вся статистика публикаций — одним документом pstats/ko (мост собирает сводку), а не сотнями документов posts
 let mt=null,seen1=false;if(FB.can('ko'))FB.watchDoc('pstats/ko',d=>{POSTS=((d&&d.rows)||[]).map(r=>({...r,client:'ko',_doc:r.id}));clearTimeout(mt);mt=setTimeout(merge,seen1?1500:0);seen1=true});
+// блог Роберта (@ku_chard): публикации из Instagram Login (мост пишет pstats/ku) дописываются к старой выгрузке RAW
+let POSTS_KU=[],mtk=null;
+function mergeKU(){if(typeof RAW==='undefined'||!RAW)return;const idx={};RAW.forEach((r,i)=>{if(r[1])idx[r[1]]=i});
+  window.__thumbs=window.__thumbs||{};
+  POSTS_KU.filter(p=>p.type==='REELS'||!p.type).forEach(p=>{const c=code(p.permalink);if(!c)return;
+    const row=[p.date+' '+(p.time||'00:00'),c,(p.cap||'').split('\n')[0].slice(0,140),p.views??null,p.reach??null,p.likes??null,p.com??null,p.sh??null,p.sv??null,p.avg??null,null,null,''];
+    if(c in idx){const old=RAW[idx[c]];[3,4,5,6,7,8,9].forEach(k=>{if(row[k]!=null)old[k]=row[k]})}else{RAW.push(row);idx[c]=RAW.length-1}
+    if(p.thumb)window.__thumbs[c]=p.thumb});
+  RAW.sort((a,b)=>a[0].localeCompare(b[0]));
+  if(typeof BLOG==='undefined'||!BLOG)window.BLOG={img:'',tr:''};
+  PROJ.ku=buildKU();PROJ.ku.posts=PROJ.ku.posts.filter(p=>!p.demo);PROJ.ku.src='Данные: Instagram API (вход через Instagram, без Facebook), мост обновляет раз в час. Подписки с ролика Instagram не отдаёт.';
+  PROJ.ku.posts.forEach((p,i)=>{p.i=i;const th=window.__thumbs;if(!p.img&&th[p.code])p.img=th[p.code]});
+  if(CUR==='ku'){P=PROJ.ku;try{renderLenses();renderRows();renderFormats()}catch(e){console.warn('кабина ku',e)}}
+  pill()}
+if(FB.can('ku'))FB.watchDoc('pstats/ku',d=>{POSTS_KU=(d&&d.rows)||[];clearTimeout(mtk);mtk=setTimeout(mergeKU,800)});
 const rc=window.renderCRM;window.renderCRM=function(){rc();pill()};
 setInterval(pill,60000);
 })();
