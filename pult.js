@@ -101,7 +101,7 @@ window.reelReady=r=>!r.hold&&(r.approved===true||(!r.auto&&r.approved!==false));
 function stockInstr(){
   const rs=(typeof LIVE!=='undefined'&&LIVE?LIVE:[]).filter(r=>(r.client||'ko')===CUR);
   if(!rs.length&&window.__dbDown&&__dbDown())return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'нет связи',x:'',m:'База сейчас не отдаёт данные (дневной лимит до 12:00 по Дубаю), а на этом устройстве Склад этого клиента ещё не сохранён. Ролики на месте — появятся сами, когда база ответит'};
-  if(!rs.length&&!window.__reelsGot){clearTimeout(window.__stockT);window.__stockT=setTimeout(()=>{if(VIEW==='cockpit')renderInstr()},1500);return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'…',x:'',m:'Загружаю Склад этого клиента'}}
+  if(!rs.length&&!window.__reelsGot){clearTimeout(window.__stockT);window.__stockT=setTimeout(()=>{try{renderInstr()}catch(_){}},1500);return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'…',x:'',m:'Загружаю Склад этого клиента'}}
   if(!rs.length)return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'пусто',x:'',m:'В Складе этого клиента пока нет роликов. Они появятся, когда монтажёр сдаст их в папку и конвейер их разберёт.'};
   const td=todayISO(),plan=rs.filter(r=>r.status==='plan');
   const ready=plan.filter(reelReady),wait=plan.filter(r=>r.auto&&!r.approved&&!r.hold),hold=plan.filter(r=>r.hold),out=rs.filter(r=>r.status==='posted');
