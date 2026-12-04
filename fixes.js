@@ -100,7 +100,7 @@ const ol=window.openLive;if(ol)window.openLive=function(key){ol(key);const r=((t
   // Старые ролики из таблицы уже согласованы — для них кнопки нет
   head.insertAdjacentHTML('afterend',`<div class="sec" id="fxinfo">${r.status==='plan'?`<div class="fxapp"><span class="pill ${r.hold?'v-mid':ok?'v-good':'v-bad'}">${r.hold?'отложен':ok?'можно выкладывать':'не утверждён'}</span>
     ${r.auto?`<button class="btn ${ok?'ghost':''}" type="button" id="fxok">${r.approved?'Снять утверждение':'Утвердить: можно выкладывать'}</button>`:''}</div>
-    ${r.auto&&!r.approved?'<p class="m">Посмотри ролик, обложку и подпись. Пока не утвердишь, сетка не поставит его на сегодня и завтра</p>':''}
+    ${r.auto&&!r.approved?'<p class="m">Посмотри ролик, обложку и подпись. Пока не утвердишь, ролик помечен «не утверждён». План на сегодня и завтра сетка не трогает — ролик остаётся на своём месте</p>':''}
     <label class="fxhold"><input type="checkbox" id="fxhold"${r.hold?' checked':''}> Отложить: ждём чьего-то согласования — не ставить ближе чем через 3 дня</label>`:''}
     <p class="m">Файл монтажёра: <b>${esc(r.srcName||'—')}</b>${r.shoot?` · папка ${esc(r.shoot)}`:''}</p>
     ${['open','checking'].includes(st)?`<p class="m"><span class="pill v-bad">правки: ${its.length}</span> <a href="#" id="fxgo">открыть в «Правках монтажёру»</a></p>`:''}</div>`);
