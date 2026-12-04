@@ -114,6 +114,6 @@ function backBtn(){let b=document.getElementById('kpBack');const top=document.qu
 let s0=null;try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('v'))s0={p:q.get('p')||'',v:q.get('v'),o:q.get('o')||''}}catch(_){}
 if(!s0)try{s0=JSON.parse(localStorage.getItem('kp-last')||'null')}catch(_){}
 history.replaceState({...cur(),n:0},'',hash(cur()));
-if(s0){const go=(t)=>{if(s0.p&&!CL[s0.p]&&!PROJ[s0.p]&&t<30)return setTimeout(()=>go(t+1),300);apply(s0);history.replaceState({...cur(),o:s0.o,n:0},'',hash({...cur(),o:s0.o}))};go(0)}
+if(s0){const go=(t)=>{if(((s0.p&&!CL[s0.p]&&!PROJ[s0.p])||(s0.v&&!document.getElementById('v-'+s0.v)))&&t<30)return setTimeout(()=>go(t+1),300); /* ждём и клиента, и раздел: YouTube, Лиды, Распаковка подгружаются позже */apply(s0);history.replaceState({...cur(),o:s0.o,n:0},'',hash({...cur(),o:s0.o}))};go(0)}
 backBtn();
 })();
