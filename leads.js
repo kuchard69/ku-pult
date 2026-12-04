@@ -102,6 +102,17 @@ async function newLead(){const now=new Date().toISOString();const r=await FB.add
 async function moveStage(l,to,extra){const now=new Date().toISOString();const upd={stage:to,hist:[...(l.hist||[]),{stage:to,at:now}],...(extra||{})};
   if(to==='won'&&!l.paidAt)upd.paidAt=td();if(!OPEN.includes(to))upd.next=null;await FB.update('leads/'+l.id,upd);cToast('Этап: '+stg(to)[1])}
 
+
+/* Матрица клиентской ясности Роберта: прогретость × осознанность по Юджину Шварцу («Breakthrough Advertising», 1966).
+   Что спросить, что показать, какой материал отправить и чем закрыть этап. Источник — чат «Предпринимательский подход к контенту» (2025-03-20), выжимка «Бизнес production». */
+const WARM=['Холодный','Тёплый','Горячий','Повторный'];
+const WARMH={'Холодный':'Не знаком с тобой. PDF не слать — сначала разговор и интерес','Тёплый':'Видел твой контент или пришёл по рекомендации. Можно сразу звать на созвон','Горячий':'Пришёл с готовым запросом. Не тянуть: условия, диапазон «от», дата встречи','Повторный':'Уже работали. Предложить следующий шаг по итогам прошлого проекта'};
+const AWARE=[
+ ['1. Не видит проблемы','Спроси: «Как сейчас устроен ваш контент и что он даёт бизнесу?»','Покажи проблему на чужом примере, ничего не продавай','Полезный ролик или статья по его ситуации','В «Потенциальные», следующее касание через месяц'],
+ ['2. Знает проблему','Спроси: «Что сейчас мешает? Что уже пробовали?»','Покажи, как такую задачу решают и почему не помогло прошлое','Кейс похожего клиента или лид-магнит','Позвать на созвон-диагностику'],
+ ['3. Знает решения','Спроси: «Как видите работу: сами, фрилансер, команда?»','Метод и процесс, честная зона ответственности: что гарантируем и что нет','Презентация метода без цен — показывать вживую на встрече','Назначить встречу'],
+ ['4. Знает тебя, сравнивает','Спроси: «Что для вас важно при выборе?»','2–3 релевантных кейса, команда, диапазон цены «от»','После брифа — персональное КП','Бриф → КП → второй созвон с вариантами'],
+ ['5. Готов купить','Спроси: «Когда хотите стартовать?»','Условия, договор, график оплаты, дата первой съёмки','КП, смета, договор','Счёт и дата старта']];
 /* ---------- карточка лида ---------- */
 function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;const d=document.getElementById('drawer');const scroll=keep?d.scrollTop:0;
   const PG=STG.filter(s=>s[0]!=='lost'&&s[0]!=='pool');const i=PG.findIndex(s=>s[0]===(l.stage||'new'));const c=l.contact||{},n=l.next||{};
@@ -115,6 +126,7 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
      <div class="ldact">${l.stage!=='won'?'<button class="btn" type="button" id="ldwon">Оплатил</button>':''}${l.stage!=='lost'?'<button class="btn ghost" type="button" id="ldlost">Отказ</button>':''}${!OPEN.includes(l.stage)?`<button class="btn ghost" type="button" data-stg="new">${l.stage==='pool'?'Взять в работу':'Вернуть в работу'}</button>`:''}${OPEN.includes(l.stage)?'<button class="btn ghost" type="button" data-stg="pool">В потенциальные</button>':''}</div>
      <div id="ldlostbox" hidden><div class="ldchips">${cfg('lost').map(r=>`<button type="button" class="chip" data-lr="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
      ${l.stage==='lost'?`<p class="m">Причина отказа: <b>${esc(l.lostReason||'не указана')}</b></p>`:''}</div>
+   ${OPEN.includes(l.stage)?(()=>{const a=AWARE.find(x=>x[0]===l.aware);return `<div class="sec ldclar"><h4>Ясность клиента</h4><p class="m">Матрица клиентской ясности Роберта: насколько клиент прогрет и что он понимает о своей задаче. От этого зависит, что показывать и что отправлять</p><div class="ldrow2">${S('warm','Прогретость',WARM)}${S('aware','Осознанность',AWARE.map(x=>x[0]))}</div>${l.warm?`<p class="ldhint">${esc(WARMH[l.warm]||'')}</p>`:''}${a?`<dl class="ldmx"><dt>Вопрос</dt><dd>${esc(a[1])}</dd><dt>Что показать</dt><dd>${esc(a[2])}</dd><dt>Что отправить</dt><dd>${esc(a[3])}</dd><dt>Чем закрыть этап</dt><dd>${esc(a[4])}</dd></dl>`:'<p class="ldhint">Если не понятно, на каком уровне клиент, попроси рассказать о проекте — по ответу станет ясно. Начинать с «откуда вы обо мне узнали?» не надо</p>'}${['new','call'].includes(l.stage)?'<p class="ldhint">После «да, интересно» — назвать сумму «от» и позвать на встречу. Длинную презентацию заранее не отправлять: показывать вживую</p>':''}</div>`})():''}
    ${OPEN.includes(l.stage)?`<div class="sec ldnext${noStep(l)||late(l)?' warn':''}"><h4>Следующий шаг</h4><p class="m">У каждой открытой сделки должен быть шаг с датой — иначе она зависнет</p><div class="ldrow2">${F('next.text','Что делаем','text','Созвониться, отправить КП…')}${F('next.date','Когда','date')}</div></div>`:''}
    <div class="sec"><h4>Откуда и зачем пришёл</h4><div class="ldrow2">${S('channel','Канал',cfg('channels'))}${F('src','Что именно привело','text','Ролик, пост, кто порекомендовал')}</div>
      <label class="ldf"><span>Запрос клиента своими словами</span><textarea data-f="reason" rows="3" placeholder="Что хочет, какую задачу решает">${esc(l.reason||'')}</textarea></label></div>

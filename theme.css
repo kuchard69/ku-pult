@@ -842,3 +842,7 @@ body.dresizing{cursor:ew-resize;user-select:none}
 .uptc{font-style:normal;font-variant-numeric:tabular-nums;font-size:11.5px;padding:1px 6px;border-radius:6px;background:var(--soft);color:var(--ink-2)}
 .upquote.bad{color:#E5484D}
 .uppat,.updig{display:block;font-size:12.5px;margin-top:2px}.uppat{color:var(--ink-2)}.updig{color:var(--accent)}
+
+/* лид: матрица ясности */
+.ldhint{font-size:12.5px;color:var(--ink-2);margin:8px 0 0;line-height:1.4}
+.ldmx{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}.ldmx dt{color:var(--ink-3)}.ldmx dd{margin:0}
