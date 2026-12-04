@@ -50,9 +50,24 @@ document.getElementById('mcl').onclick=()=>openSheet('<h3>Клиенты</h3>'+c
 function tabs(){return [document.getElementById('v-today')?'today':'overview','tasks','notes',hasStats()?'queue':'scripts','more']}
 function renderTabs(){document.getElementById('tabbar').innerHTML=tabs().map(v=>`<button type="button" data-tv="${v}" class="${v===VIEW||(v==='more'&&!tabs().includes(VIEW))?'on':''}">${svg(v)}<span>${SHORT[v]}</span></button>`).join('')}
 document.getElementById('tabbar').onclick=e=>{const b=e.target.closest('[data-tv]');if(!b)return;const v=b.dataset.tv;
-  if(v==='more'){const rest=['overview','search','calendar','youtube','leads','fixes','carousels','refs','reflib','unpack','method','reports','passport','scripts','cockpit','formats','queue','pipe','gloss','library','settings'].filter(x=>!tabs().includes(x)&&(hasStats()||!['cockpit','formats','queue','gloss'].includes(x)));
-    openSheet('<h3>Разделы</h3>'+rest.map(x=>`<button class="sv${x===VIEW?' on':''}" type="button" data-sv="${x}">${svg(x)}${NAMES[x]}</button>`).join(''));return}
+  if(v==='more'){openSheet('<h3>Поиск</h3><button class="sv" type="button" data-sv="search">'+svg('search')+'Поиск по пульту</button>'+navSheet());return}
   goView(v);scrollTo(0,0)};
+
+/* мобильное меню «Ещё» собирается из бокового меню компьютерной версии — те же разделы, группы, иконки и подписи */
+function navSheet(){const nav=document.getElementById('nav');if(!nav)return '';let h='';
+  nav.querySelectorAll(':scope > .navgrp, :scope > [data-v]').forEach(el=>{
+    if(el.classList.contains('navgrp')){if(!el.classList.contains('sep')&&el.textContent.trim())h+=`<h3>${esc(el.textContent.trim())}</h3>`;else h+='<hr class="shr">';return}
+    if(el.hidden||getComputedStyle(el).display==='none')return;const v=el.dataset.v;
+    const ic=el.querySelector('svg')?el.querySelector('svg').outerHTML:svg(v);const lab=(el.querySelector('span:not(.nbd)')||el).textContent.trim()||NAMES[v]||v;
+    const bd=el.querySelector('.nbd');h+=`<button class="sv${v===VIEW?' on':''}" type="button" data-sv="${esc(v)}">${ic}<span class="svl">${esc(lab)}</span>${bd?`<span class="nbd${bd.classList.contains('bad')?' bad':''}">${esc(bd.textContent)}</span>`:''}</button>`});
+  return h}
+/* закрытие шторки: тап по затемнению, Esc, свайп вниз */
+shade.onclick=closeSheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('on'))closeSheet()});
+(function(){let y0=null,dy=0;
+  sheet.addEventListener('touchstart',e=>{if(sheet.scrollTop>0&&!e.target.closest('.grab'))return;y0=e.touches[0].clientY;dy=0;sheet.style.transition='none'},{passive:true});
+  sheet.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0){sheet.style.transform=`translateY(${dy}px)`;if(e.cancelable)e.preventDefault()}else if(sheet.scrollTop>0){y0=null}},{passive:false});
+  sheet.addEventListener('touchend',()=>{if(y0==null)return;sheet.style.transition='';sheet.style.transform='';if(dy>90)closeSheet();y0=null;dy=0})})();
 sheet.onclick=e=>{const p=e.target.closest('[data-p]'),s=e.target.closest('[data-sv]'),n=e.target.closest('[data-new]');
   if(p){setProject(p.dataset.p);closeSheet();scrollTo(0,0)}else if(s){closeSheet();if(s.dataset.sv==='search'){window.openSearch&&openSearch();return}goView(s.dataset.sv);scrollTo(0,0)}else if(n){closeSheet();editClient(null)}};
 function syncUI(){const c=CL[CUR]||{};document.getElementById('mav').innerHTML=avHTML(c);

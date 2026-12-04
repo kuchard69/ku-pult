@@ -846,3 +846,5 @@ body.dresizing{cursor:ew-resize;user-select:none}
 /* лид: матрица ясности */
 .ldhint{font-size:12.5px;color:var(--ink-2);margin:8px 0 0;line-height:1.4}
 .ldmx{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}.ldmx dt{color:var(--ink-3)}.ldmx dd{margin:0}
+/* мобильная шторка: подписи, счётчики, разделитель */
+@media (max-width:900px){.sheet .sv .svl{flex:1;min-width:0}.sheet .sv .nbd{position:static;margin-left:auto}.sheet hr.shr{border:0;border-top:1px solid var(--hair);margin:8px 10px}.sheet h3:not(:first-of-type){margin-top:14px}.sheet{overscroll-behavior:contain;touch-action:pan-y}}
