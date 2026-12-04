@@ -121,7 +121,7 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
   const S=(k,lab,opts)=>`<label class="ldf"><span>${lab}</span><select data-f="${k}"><option value="">—</option>${opts.map(o=>`<option ${l[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
   const feed=[...(l.feed||[]).map(x=>({...x,t:'note'})),...(l.hist||[]).map(x=>({at:x.at,text:'Этап: '+stg(x.stage)[1],t:'stage'}))].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   d.innerHTML=`<div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><span class="ldst st-${l.stage||'new'}">${stg(l.stage)[1]}</span>
-     <input class="ldname" data-f="name" value="${esc(l.name||'')}" placeholder="Имя клиента"><input class="ldco" data-f="company" value="${esc(l.company||'')}" placeholder="Компания или проект"></div><button class="close" type="button" id="dClose">×</button></div>
+     <textarea class="ldname" data-f="name" rows="1" placeholder="Имя клиента">${esc(l.name||'')}</textarea><input class="ldco" data-f="company" value="${esc(l.company||'')}" placeholder="Компания или проект"></div><button class="close" type="button" id="dClose">×</button></div>
    <div class="sec"><div class="ldprog">${PG.map((s,k)=>{const dd=dIn(s[0]);return `<button type="button" data-stg="${s[0]}" class="${l.stage==='lost'||l.stage==='pool'?'':k<i?'done':k===i?'cur':''}" title="${esc(s[2])}"><b>${s[1]}</b><small>${dd!=null?dd+' дн.':''}</small></button>`}).join('')}</div>
      <div class="ldact">${l.stage!=='won'?'<button class="btn" type="button" id="ldwon">Оплатил</button>':''}${l.stage!=='lost'?'<button class="btn ghost" type="button" id="ldlost">Отказ</button>':''}${!OPEN.includes(l.stage)?`<button class="btn ghost" type="button" data-stg="new">${l.stage==='pool'?'Взять в работу':'Вернуть в работу'}</button>`:''}${OPEN.includes(l.stage)?'<button class="btn ghost" type="button" data-stg="pool">В потенциальные</button>':''}</div>
      <div id="ldlostbox" hidden><div class="ldchips">${cfg('lost').map(r=>`<button type="button" class="chip" data-lr="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
@@ -148,6 +148,7 @@ function openLead(id,keep){const l=L.find(x=>x.id===id);if(!l)return;OPENID=id;c
   d.hidden=false;d.scrollTop=scroll;
   d.querySelector('#dClose').onclick=()=>{OPENID=null;closeCard()};
   // автосохранение каждого поля, без кнопки «Сохранить»
+  d.querySelectorAll('textarea.ldname').forEach(t=>{const fit=()=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};fit();t.addEventListener('input',fit);t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}})});
   d.querySelectorAll('[data-f]').forEach(inp=>{inp.oninput=inp.onchange=()=>{clearTimeout(inp._t);inp._t=setTimeout(async()=>{const k=inp.dataset.f;let v=inp.value;if(inp.type==='number')v=v===''?null:+v;
     const upd={};if(k.includes('.')){const [p,q]=k.split('.');upd[p]={...(l[p]||{}),[q]:v};l[p]=upd[p]}else{upd[k]=v;l[k]=v}await FB.update('leads/'+l.id,upd);const s=document.getElementById('ldsv');if(s)s.textContent='сохранено'},600)}});
   d.querySelectorAll('[data-stg]').forEach(b=>b.onclick=()=>{if(b.dataset.stg!==l.stage)moveStage(l,b.dataset.stg)});
