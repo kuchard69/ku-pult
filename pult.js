@@ -604,3 +604,5 @@ window.__reelsSub=function(){
 let start='ko';try{start=localStorage.getItem('kp-proj')||'ko'}catch(_){}
 if(!FB.can(start))start=FB.isOwner?'ko':FB.allowed[0];
 if(PROJ.ko&&FB.can('ko'))setProjectStats('ko');setProject(start);goView('overview');
+/* Кабина пересчитывается при каждом открытии: иначе Склад оставался с состоянием на момент загрузки («…» или «пусто») */
+(function(){const g=window.goView;window.goView=function(v){g(v);if(v==='cockpit'&&typeof renderInstr==='function')try{renderInstr()}catch(_){}}})();
