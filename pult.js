@@ -101,6 +101,7 @@ window.reelReady=r=>!r.hold&&(r.approved===true||(!r.auto&&r.approved!==false));
 function stockInstr(){
   const rs=(typeof LIVE!=='undefined'&&LIVE?LIVE:[]).filter(r=>(r.client||'ko')===CUR);
   if(!rs.length&&window.__dbDown&&__dbDown())return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'нет связи',x:'',m:'База сейчас не отдаёт данные (дневной лимит до 12:00 по Дубаю), а на этом устройстве Склад этого клиента ещё не сохранён. Ролики на месте — появятся сами, когда база ответит'};
+  if(!rs.length&&!window.__reelsGot)return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'…',x:'',m:'Загружаю Склад этого клиента'};
   if(!rs.length)return {c:'na',k:'Склад'+help('stock',glossItem('stock')),v:'пусто',x:'',m:'В Складе этого клиента пока нет роликов. Они появятся, когда монтажёр сдаст их в папку и конвейер их разберёт.'};
   const td=todayISO(),plan=rs.filter(r=>r.status==='plan');
   const ready=plan.filter(reelReady),wait=plan.filter(r=>r.auto&&!r.approved&&!r.hold),hold=plan.filter(r=>r.hold),out=rs.filter(r=>r.status==='posted');
@@ -592,13 +593,13 @@ function bindMembers(){const box=document.getElementById('st_mem');if(!box)retur
 window.__crm={clients:l=>{CL={};l.forEach(c=>CL[c.id]=c);if(!CL[CUR]&&!PROJ[CUR])CUR=Object.keys(CL)[0]||'ko';renderCRM()},
   tasks:l=>{TASKS=l;renderCRM();const d=document.getElementById('drawer');if(!d.hidden&&d.querySelector('#t_cl')){/* keep open */}},
   notes:l=>{NOTES=l;renderCRM()},scripts:l=>{SCRIPTS=l;renderCRM()},people:p=>{if(p&&p.length)PEOPLE=p},
-  reels:l=>{LIVE_ALL=l.map(r=>({...r,key:r._doc,frame:r.thumb,thumb:r.coverThumb||r.thumb}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview();if(VIEW==='today'&&window.renderToday)renderToday()}};
+  reels:l=>{window.__reelsGot=true;LIVE_ALL=l.map(r=>({...r,key:r._doc,frame:r.thumb,thumb:r.coverThumb||r.thumb}));LIVE=mineReels();renderQueue();if(VIEW==='overview')renderOverview();if(VIEW==='today'&&window.renderToday)renderToday();if(VIEW==='cockpit'&&typeof renderInstr==='function')renderInstr()}};
 
 // Склад грузится только у открытого клиента: ролики других клиентов в память пульта не попадают вообще.
 // Это и изоляция клиентов (Антон в проекте Кости не видит чужого), и экономия дневного лимита базы
 let RMINE=null,RCLI=null;
 window.__reelsSub=function(){
-  if(RCLI===CUR&&RMINE)return;if(RMINE)RMINE();RCLI=CUR;LIVE_ALL=[];LIVE=[];
+  if(RCLI===CUR&&RMINE)return;if(RMINE)RMINE();RCLI=CUR;LIVE_ALL=[];LIVE=[];window.__reelsGot=false;
   RMINE=FB.watch('reels',l=>window.__crm.reels(l),null,[['client','==',CUR]])};
 let start='ko';try{start=localStorage.getItem('kp-proj')||'ko'}catch(_){}
 if(!FB.can(start))start=FB.isOwner?'ko':FB.allowed[0];
