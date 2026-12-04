@@ -51,3 +51,25 @@ const on0=window.openNote;window.openNote=function(id){on0(id);const n=NOTES.fin
 
 if(VIEW==='scripts')renderScripts();
 })();
+
+/* Проверка текста от лица клиента — правила Роберта из работы с Костей и Юрой (документы «ChatGPT → Claude · Клиенты: …»):
+   «не улучшай — ограняй», пять проверок текста, запрет копирайтерских клише, ничего нового за спикера. Итог хранится в сценарии: voiceCheck */
+(function(){const VOICEP=`Проверь сценарий от лица клиента по правилам Роберта. Паспорт клиента выше — там голос, тон и табу.
+Правила:
+1. Не улучшай спикера — ограняй. Его формулировки, ритм, бытовая подача и характерные ошибки речи остаются.
+2. Ничего нового за спикера: ни фактов, ни эмоций, ни выводов, ни причинно-следственных связок, которых он не говорил. Если такое есть — отметь.
+3. Запрещены копирайтерские клише, риторические тройки («Без криков. Без паники. Без…»), слоганы, бизнес-афоризмы, мотивационный тон, инфобизнес-хуки («3 секрета…»), обещания результата.
+4. Пять проверок: сочетаемость слов; смысл не повторяется дважды (удали слово — смысл не изменился, значит лишнее); понятно, к чему относится каждое слово; одно предложение — одно логическое дыхание; читается вслух так, как написано.
+5. Табу и запрещённые слова из паспорта клиента.
+Ответь по-русски, без эмодзи, коротко:
+ИТОГ: звучит как спикер / есть проблемы (одна фраза).
+ПРОБЛЕМЫ: список «цитата из текста → что не так → как исправить его же словами». Не больше 10 пунктов, самые важные первыми.
+Если проблем нет — так и напиши. Сценарий не переписывай целиком.
+СЦЕНАРИЙ:`;
+const os1=window.openScript;window.openScript=function(id){os1(id);const s=SCRIPTS.find(x=>x.id===id),d=document.getElementById('drawer');if(!s||!d||!isOwner()||!(s.text||'').trim())return;
+  const box=document.createElement('div');box.className='sec';
+  const show=()=>`<h4>Звучит ли как спикер</h4><p class="m">Claude проверит текст по правилам Роберта: ничего не придумано за спикера, нет клише и риторических троек, пять проверок текста, табу из паспорта</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" type="button" id="s_voice">${s.voiceCheck?'Проверить ещё раз':'Проверить текст'}</button><span class="m" id="s_vst"></span></div>${s.voiceCheck?`<div class="captext" style="margin-top:10px;white-space:pre-wrap">${esc(s.voiceCheck.text||'')}</div><p class="m">Проверено ${esc((s.voiceCheck.at||'').slice(0,10))}</p>`:''}`;
+  const draw=()=>{box.innerHTML=show();box.querySelector('#s_voice').onclick=run};d.append(box);
+  const run=async()=>{const st=box.querySelector('#s_vst');st.textContent='Claude читает…';
+    const jid=await askBrain({type:'voicecheck',client:s.client||CUR,input:s.text,prompt:VOICEP},async txt=>{const vc={text:String(txt).trim().slice(0,6000),at:new Date().toISOString()};s.voiceCheck=vc;try{await FB.update('scripts/'+s.id,{voiceCheck:vc})}catch(_){}draw();cToast('Проверка текста готова')});
+    if(!jid)st.textContent=''};draw()};})();

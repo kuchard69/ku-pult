@@ -853,3 +853,4 @@ body.dresizing{cursor:ew-resize;user-select:none}
 /* телефон: длинные подписи кнопок переносятся, а не уезжают за край; строки паспорта не шире карточки */
 @media (max-width:820px){.btn{white-space:normal;max-width:100%}.prt{min-width:0;flex-wrap:wrap}.prt>*{min-width:0}.prfact{white-space:normal}}
 textarea.ldname{resize:none;overflow:hidden;line-height:1.25;font-family:inherit}
+.ldobj{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--hair);font-size:13.5px}.ldobj span{min-width:0}

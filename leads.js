@@ -77,6 +77,13 @@ function listHTML(list){const s=[...list].sort((a,b)=>(b.createdAt||'').localeCo
   return `<div class="ldlist"><div class="ldrow ldhead"><span>Лид</span><span>Этап</span><span>Канал</span><span>Сумма</span><span>Следующий шаг</span><span>Пришёл</span></div>${s.map(l=>`<div class="ldrow" data-lead="${esc(l.id)}"><span><b>${esc(l.name||'Без имени')}</b><small>${esc(l.service||'')}</small></span><span><span class="ldst st-${l.stage||'new'}">${stg(l.stage)[1]}</span></span><span>${esc(l.channel||'—')}</span><span>${money(l.sum,l.cur)||'—'}</span><span>${noStep(l)?'<span class="ldwarn">нет</span>':l.next&&l.next.date?`<span class="${late(l)?'ldwarn':''}">${esc(l.next.text||'')} ${l.next.date}</span>`:'—'}</span><span>${(l.createdAt||'').slice(0,10)}</span></div>`).join('')||'<p class="m">Пока нет лидов. Нажми «+ Новый лид»</p>'}</div>`}
 
 /* ---------- статистика месяца: всё с формулами, полосы вместо кругов (NN/g: длину глаз сравнивает точнее угла) ---------- */
+
+/* Карта возражений: из разборов созвонов в карточках лидов (пункт «Сомнения и возражения» промпта созвона).
+   Карта Роберта на 42 пункта осталась в ChatGPT — эта собирается заново, на реальных лидах. Формат Роберта: возражение → что за ним стоит → чем снимать */
+function objHTML(){const items=[];L.forEach(l=>(l.calls||[]).forEach(c=>{const t=String(c.summary||'');const m=t.match(/(?:^|\n)\s*\**5[.)]\**[^\n]*\n?([\s\S]*?)(?=\n\s*\**6[.)]|$)/);if(!m)return;
+    m[1].split(/\n+/).map(x=>x.replace(/^[\s\-–—•*]+/,'').replace(/^Сомнения и возражения[^:]*:\s*/i,'').trim()).filter(x=>x&&!/^не обсуждали\.?$/i.test(x)).forEach(x=>items.push({x,l}))}));
+  return `<div class="panel glass" style="margin-top:14px"><h3>Возражения из созвонов <span class="cn">${items.length}</span></h3><p class="m">Собирается само из разборов созвонов в карточках лидов. Раз в месяц сводите в карту по формату Роберта: возражение → что за ним стоит → чем снимать (раздел «Методология» → «Продажи и работа с клиентом»)</p>
+   ${items.map(o=>`<div class="ldobj"><span>${esc(o.x)}</span><button type="button" class="ldadd" data-lead="${esc(o.l.id)}">${esc(o.l.name||'лид')}</button></div>`).join('')||'<p class="m">Пока пусто: загрузи созвон в карточку лида — после разбора возражения появятся здесь</p>'}</div>`}
 function statsHTML(){const m=MONTH,came=L.filter(l=>inMonth(l.createdAt,m)),won=L.filter(l=>l.stage==='won'&&inMonth(l.paidAt||stageAt(l),m)),lost=L.filter(l=>l.stage==='lost'&&inMonth(stageAt(l),m));
   const rev=won.reduce((s,l)=>s+paidAED(l),0),avg=won.length?Math.round(rev/won.length):0,cyc=won.length?Math.round(won.reduce((s,l)=>s+days(l.createdAt,l.paidAt||stageAt(l)),0)/won.length):0;
   const conv=came.length?Math.round(came.filter(l=>l.stage==='won').length/came.length*100):0;
@@ -93,6 +100,7 @@ function statsHTML(){const m=MONTH,came=L.filter(l=>inMonth(l.createdAt,m)),won=
      ${rows.map(x=>`<div class="ldbar"><span class="ldbl">${esc(x.c)}</span><span class="ldbt"><i style="width:${x.n/mx*100}%"></i></span><span class="ldbv">${x.n} лид.${x.w?` · ${x.w} опл. · ${x.n?Math.round(x.w/x.n*100):0}% · ${money(x.r,'AED')}`:''}</span></div>`).join('')||'<p class="m">В этом месяце лидов нет</p>'}</div>
     <div class="panel glass"><h3>Почему отказали</h3><p class="m">Смотреть раз в месяц: если «Другое» больше трети — список причин надо пересобрать</p>
      ${lrs.map(([k,n])=>`<div class="ldbar"><span class="ldbl">${esc(k)}</span><span class="ldbt"><i class="bad" style="width:${n/lmx*100}%"></i></span><span class="ldbv">${n}</span></div>`).join('')||'<p class="m">Отказов в этом месяце нет</p>'}</div></div>
+   ${objHTML()}
    <details class="ldcfg"><summary class="btn ghost">Настроить списки: каналы, услуги, причины отказа</summary><div class="ldcfgb">
      ${[['channels','Каналы'],['services','Услуги'],['lost','Причины отказа']].map(([k,t])=>`<label>${t}, по одному в строке<textarea data-cfg="${k}" rows="8">${esc(cfg(k).join('\n'))}</textarea></label>`).join('')}</div></details>`}
 document.addEventListener('input',e=>{const t=e.target.closest('[data-cfg]');if(!t)return;clearTimeout(t._t);t._t=setTimeout(()=>FB.set('config/leads',{...(CFG||{}),[t.dataset.cfg]:t.value.split('\n').map(x=>x.trim()).filter(Boolean)}).then(()=>cToast('Сохранено')),800)});
